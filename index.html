@@ -39059,7 +39059,7 @@ function p99CheminVille(J) {
 })();
 
 /* ===== v49 : APPLI (PWA) — version, mise à jour, installation ===== */
-const P100 = { V: "67.0", err: [], bip: null, nv: null, verif: 0, majEnCours: false };
+const P100 = { V: "68.0", err: [], bip: null, nv: null, verif: 0, majEnCours: false };
 function p100Err(w, e) { if (P100.err.length < 12) P100.err.push(w + ": " + (e && e.message || e)); }
 function p100Site() { return /^https?:$/.test(location.protocol); }
 function p100Cmp(a, b) { const A = String(a).split(".").map(Number), B = String(b).split(".").map(Number); for (let i = 0; i < Math.max(A.length, B.length); i++) { const d = (A[i] || 0) - (B[i] || 0); if (d) return d; } return 0; }
@@ -55323,6 +55323,258 @@ if (typeof p100Action === "function") {
     return _p100Act.apply(this, arguments);
   };
 }
+
+
+/* ===================== v68.0 : forêt « lumière dorée » — monde 1 (Terre de Sangoku), 3D =====================
+   Inspiré de la capture envoyée : sol terreux et moussu avec taches de lumière filtrée, tapis d'herbe en éventail,
+   petites fleurs blanches, arbres noueux (troncs tordus, racines, branches, houppiers en grappes chaudes dessus /
+   bleu-vert dessous), tonneaux cerclés et murets moussus en lisière, lumière rasante chaude + ombres froides,
+   longue ombre du héros (mode sans ombres GPU), Sangoku en gi orange (ceinture, poignets, bottes bleus) en 3D.
+   Tout est construit UNE FOIS dans la géométrie des morceaux (aucun coût par image hors triangles). Autres mondes,
+   intérieurs, arène, cinématiques : chemins d'origine. */
+const P68 = { err: 0, st: { arbres: 0, denses: 0, tonneaux: 0, murets: 0, touffes: 0 } };
+function p68Err(k, e) { if (P68.err++ < 6) console.warn("v68 " + k, e && e.message || e); }
+function p68W1() { return (AV.monde || 1) === 1 && !E3.sc && jeu && jeu.scene === sceneMonde; }
+const p68H = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+const p68Mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+const P68C = {
+  mousse: [0.25, 0.33, 0.245], olive: [0.33, 0.405, 0.285], ombreBleue: [0.26, 0.345, 0.375], lumiere: [0.6, 0.58, 0.33],
+  terre: [0.29, 0.255, 0.21], terreC: [0.37, 0.32, 0.25], ecorce: [0.3, 0.262, 0.208], ecorceC: [0.41, 0.36, 0.28],
+  feuilleSombre: [0.13, 0.21, 0.22], feuille: [0.25, 0.36, 0.24], feuilleC: [0.56, 0.63, 0.39], pointe: [0.73, 0.72, 0.47],
+  bois: [0.353, 0.259, 0.188], cercle: [0.165, 0.192, 0.227], pierre: [0.392, 0.388, 0.36], mousseP: [0.27, 0.36, 0.22]
+};
+/* lumière filtrée : bruit doux par tuile (0 = ombre froide, 1 = tache de soleil) */
+function p68Tache(tx, ty) {
+  const a = Math.sin(tx * 0.61 + Math.sin(ty * 0.33) * 2.1) * 0.5 + Math.sin(ty * 0.47 + tx * 0.19 + 1.7) * 0.5;
+  const b = Math.sin((tx + ty) * 0.23 + 0.6) * 0.5 + 0.5;
+  return Math.max(0, Math.min(1, 0.5 + a * 0.38 + (b - 0.5) * 0.3 + (p68H(tx, ty) - 0.5) * 0.12));
+}
+function p68Canopee(m, tx, ty) { let n = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (EST_ARBRE(m.decor(tx + i, ty + j))) n++; return n; }
+/* ---------- 1) sol ---------- */
+try {
+  const cs0 = e3CoulSol;
+  e3CoulSol = function (m, tx, ty, l, T) {
+    const v = cs0.apply(this, arguments);
+    try {
+      if (!p68W1() || l <= NIV.EAU || l >= NIV.ROCHE) return v;
+      const z = m.zone ? m.zone[ty * T + tx] : 0; if (z === 2) return v;   // places des villages inchangées
+      const t = p68Tache(tx, ty), can = p68Canopee(m, tx, ty), sh = Math.min(1, can / 4);
+      const vert = v[1] > v[0] * 1.04 && v[1] > v[2] * 1.02;
+      if (l === NIV.HERBE && vert) {
+        let c = p68Mix(P68C.mousse, P68C.olive, p68H(tx * 3, ty * 5) * 0.8);
+        c = p68Mix(c, P68C.lumiere, Math.max(0, t - 0.35) * 1.25 * (1 - sh));
+        c = p68Mix(c, P68C.ombreBleue, Math.max(0, 0.4 - t) * 0.8 + sh * 0.3);
+        return c;
+      }
+      if (l === NIV.HERBE || l === NIV.SABLE) {   // chemins / terre battue
+        const Lm = (v[0] + v[1] + v[2]) / 3; let c = p68Mix(P68C.terre, P68C.terreC, Math.min(1, Math.max(0, (Lm - 0.45) * 1.6)) * 0.6 + t * 0.4);
+        c = p68Mix(c, [0.5, 0.42, 0.3], t * t * 0.35 * (1 - sh)); c = p68Mix(c, [0.2, 0.22, 0.25], sh * 0.3);
+        return l === NIV.SABLE ? p68Mix(v, c, 0.45) : c;
+      }
+    } catch (e) { p68Err("sol", e); }
+    return v;
+  };
+} catch (e) { p68Err("sol init", e); }
+/* ---------- outils géométrie (couleur par sommet, normale extérieure) ---------- */
+function p68Tri(g, a, b, c, ca, cb, cc, ctr) {
+  const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+  let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+  if (ctr) { const mx = (a[0] + b[0] + c[0]) / 3 - ctr[0], my = (a[1] + b[1] + c[1]) / 3 - ctr[1], mz = (a[2] + b[2] + c[2]) / 3 - ctr[2]; if (mx * nx + my * ny + mz * nz < 0) { nx = -nx; ny = -ny; nz = -nz; } }
+  else if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
+  g.v.push(a[0], a[1], a[2], nx, ny, nz, ca[0], ca[1], ca[2], b[0], b[1], b[2], nx, ny, nz, cb[0], cb[1], cb[2], c[0], c[1], c[2], nx, ny, nz, cc[0], cc[1], cc[2]);
+}
+const P68ICO = (() => { const t = (1 + Math.sqrt(5)) / 2, V = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(p => { const l = Math.hypot(...p); return p.map(q => q / l); });
+  const F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]]; return { V, F }; })();
+/* grappe de feuillage : icosaèdre irrégulier, pointes chaudes dessus, cœur bleu-vert dessous */
+function p68Grappe(g, x, y, z, rx, ry, seed, kv, chaud) {
+  const P = P68ICO.V.map((p, i) => { const j = 0.78 + p68H(seed + i * 3.1, i * 7.7) * 0.42; return [x + p[0] * rx * j, y + p[1] * ry * j, z + p[2] * rx * j, p[1]]; });
+  const col = p => { const u = p[3]; let c = u < 0 ? p68Mix(P68C.feuille, P68C.feuilleSombre, -u) : p68Mix(P68C.feuille, P68C.feuilleC, u);
+    if (u > 0.55) c = p68Mix(c, P68C.pointe, (u - 0.55) * 1.3 * chaud); const j = 0.86 + p68H(p[0] * 0.37, p[2] * 0.41 + p[1]) * 0.28; return [c[0] * kv * j, c[1] * kv * j, c[2] * kv * j]; };
+  const ctr = [x, y, z];
+  for (const [a, b, c] of P68ICO.F) p68Tri(g, P[a], P[b], P[c], col(P[a]), col(P[b]), col(P[c]), ctr);
+}
+/* segment de bois (tronc / branche) : tronc de cône à 5 pans entre deux points */
+function p68Seg(g, a, b, r0, r1, n, c0, c1) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], L = Math.hypot(dx, dy, dz) || 1, d = [dx / L, dy / L, dz / L];
+  let u = Math.abs(d[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]; let s = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]]; let sl = Math.hypot(...s) || 1; s = s.map(v => v / sl);
+  const t = [d[1] * s[2] - d[2] * s[1], d[2] * s[0] - d[0] * s[2], d[0] * s[1] - d[1] * s[0]];
+  const P = (o, r, k) => { const an = k / n * 6.2832, cc = Math.cos(an) * r, ss = Math.sin(an) * r; return [o[0] + s[0] * cc + t[0] * ss, o[1] + s[1] * cc + t[1] * ss, o[2] + s[2] * cc + t[2] * ss]; };
+  const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+  for (let k = 0; k < n; k++) { const k2 = (k + 1) % n, sh = 0.85 + 0.15 * Math.cos(k / n * 6.28 - 0.8), ca = c0.map(v => v * sh), cb = c1.map(v => v * sh);
+    const A = P(a, r0, k), B = P(a, r0, k2), C = P(b, r1, k2), D = P(b, r1, k);
+    p68Tri(g, A, B, C, ca, ca, cb, m); p68Tri(g, A, C, D, ca, cb, cb, m); }
+}
+/* ---------- 2) arbres noueux ---------- */
+function p68Arbre(g, m, tx, ty, x, z, h, r, dense, grand, cm) {
+  const s1 = p68H(tx * 1.7, ty * 2.3), s2 = p68H(tx * 4.1 + 2, ty * 0.7 + 5), kv = 0.88 + r * 0.24, sc = (grand ? 1.12 : 1) * (0.9 + s2 * 0.25);
+  // variété d'origine (v51.5) gardée en léger reflet : automne / rose atténués
+  const kc = null;
+  const K = c => kc ? [c[0] * kc[0], c[1] * kc[1], c[2] * kc[2]] : c;
+  const iv0 = g.v.length;
+  if (dense) {   // cœur de forêt : tronc caché, 3 grappes (économie)
+    P68.st.denses++;
+    for (let q = 0; q < 3; q++) { const a = s1 * 6.28 + q * 2.1, rr = 3.5 + p68H(tx + q, ty) * 2; p68Grappe(g, x + Math.cos(a) * rr, h + (15 + q * 1.6 + s2 * 3) * sc, z + Math.sin(a) * rr, 7.8 * sc, 6.2 * sc, tx * 13 + ty * 7 + q, kv * (q === 2 ? 1.04 : 0.92), 0.8); }
+    p68Grappe(g, x + (s2 - 0.5) * 4, h + (21 + s1 * 2) * sc, z + (s1 - 0.5) * 4, 4.2 * sc, 3.4 * sc, tx * 5 + ty * 3, kv * 1.1, 1.2);
+    if (kc) { const v = g.v; for (let i = iv0; i < v.length; i += 9) { v[i + 6] *= kc[0]; v[i + 7] *= kc[1]; v[i + 8] *= kc[2]; } }
+    return;
+  }
+  P68.st.arbres++;
+  const ec = P68C.ecorce.map(v => v * kv), ecC = P68C.ecorceC.map(v => v * kv), a0 = s1 * 6.2832, lx = Math.cos(a0), lz = Math.sin(a0);
+  // tronc tordu en 3 segments
+  const p0 = [x, h - 0.5, z], p1 = [x + lx * 1.4, h + 4.5 * sc, z + lz * 1.4], p2 = [x - lx * 0.6 + lz * 1.2, h + 8.5 * sc, z - lz * 0.6 - lx * 1.2], p3 = [x + lx * 0.8, h + 11.5 * sc, z + lz * 0.8];
+  p68Seg(g, p0, p1, 2.7 * sc, 2.0 * sc, 5, ec, ecC); p68Seg(g, p1, p2, 2.0 * sc, 1.7 * sc, 5, ecC, ec); p68Seg(g, p2, p3, 1.7 * sc, 1.3 * sc, 5, ec, ecC);
+  // racines visibles
+  for (let q = 0; q < 3; q++) { const a = a0 + q * 2.2 + 0.4, ca = Math.cos(a), sa = Math.sin(a), L = 4.6 + p68H(tx + q * 3, ty) * 2;
+    const A = [x + ca * 1.8 - sa * 1.1, h + 1.6, z + sa * 1.8 + ca * 1.1], B = [x + ca * 1.8 + sa * 1.1, h + 1.6, z + sa * 1.8 - ca * 1.1], C = [x + ca * L, h - 0.2, z + sa * L], D = [x + ca * 2.2, h - 0.3, z + sa * 2.2];
+    p68Tri(g, A, B, C, ec, ec, P68C.ecorce.map(v => v * 0.8)); p68Tri(g, A, C, D, ecC, ec, ec); }
+  // branches maîtresses + houppier en grappes
+  const nb = grand ? 3 : 2, cen = [];
+  for (let q = 0; q < nb; q++) { const a = a0 + 1.1 + q * (6.2832 / nb), d = 6.5 * sc, e = [x + Math.cos(a) * d, h + (15 + q) * sc, z + Math.sin(a) * d];
+    p68Seg(g, p3, e, 1.1 * sc, 0.55 * sc, 4, ecC, ec); cen.push(e); }
+  cen.push([p3[0], h + 19.5 * sc, p3[2]]); cen.push([x - lx * 4, h + 16 * sc, z - lz * 4 + 2]);
+  if (grand) cen.push([x + lz * 3, h + 22 * sc, z - lx * 3]);
+  const ig0 = g.v.length;
+  cen.push([x + lx * 3 + lz * 2, h + 23 * sc, z + lz * 3 - lx * 2, 1]); cen.push([x - lz * 4, h + 20.5 * sc, z + lx * 4, 1]);
+  cen.forEach((c, q) => p68Grappe(g, c[0], c[1], c[2], (c[3] ? 3.6 : 6.0 + p68H(tx * 3 + q, ty) * 1.6) * sc, (c[3] ? 3 : 4.8 + p68H(tx, ty * 3 + q) * 1.1) * sc, tx * 31 + ty * 17 + q * 5, kv * (c[1] > h + 18 * sc ? 1.08 : 0.96), 1));
+  if (kc) { const v = g.v; for (let i = ig0; i < v.length; i += 9) { v[i + 6] *= kc[0]; v[i + 7] *= kc[1]; v[i + 8] *= kc[2]; } }
+  // accessoires de lisière (sur la tuile de l'arbre, donc jamais traversés) : à poser APRÈS l'ondulation
+  try {
+    const hp = p68H(tx * 7.3 + 1, ty * 3.9 + 4); if (hp > 0.2) return;
+    const libre = [[0, 1], [1, 0], [-1, 0], [0, -1]].find(([i, j]) => !m.decor(tx + i, ty + j) && m.niveauA(tx + i + 0.5, ty + j + 0.5) === m.niveauA(tx + 0.5, ty + 0.5));
+    if (!libre) return; P68.props.push({ type: hp < 0.09 ? "tonneaux" : "muret", tx, ty, x, z, h, d: libre, s: hp });
+  } catch (_) { }
+}
+P68.props = [];
+function p68Tonneau(g, x, h, z, ry) {
+  const b = P68C.bois, bC = b.map(v => v * 1.18), c = P68C.cercle;
+  g.cyl(x, h, z, 2.3, 2.75, 3.1, 7, b, bC); g.cyl(x, h + 3.1, z, 2.75, 2.3, 3.1, 7, bC, b.map(v => v * 0.85));
+  g.cyl(x, h + 0.9, z, 2.62, 2.75, 0.7, 7, c); g.cyl(x, h + 4.6, z, 2.75, 2.62, 0.7, 7, c);
+  P68.st.tonneaux++;
+}
+function p68Props(g) {
+  const L = P68.props; P68.props = [];
+  for (const p of L) {
+    if ((P68.vus = P68.vus || []).length < 60) P68.vus.push([p.type, Math.round(p.x), Math.round(p.z), p.d[0], p.d[1]]);
+    const [i, j] = p.d, dd = p.type === "tonneaux" ? 9.6 : 8.4, ox = i * dd, oz = j * dd, px = -j, pz = i, x = p.x + ox, z = p.z + oz, h = e3Vy(x, z, NIV.HERBE) ;
+    if (p.type === "tonneaux") { p68Tonneau(g, x + px * 2.9, p.h, z + pz * 2.9); p68Tonneau(g, x - px * 2.6 + i * 0.8, p.h, z - pz * 2.6 + j * 0.8); }
+    else {   // muret de pierres moussues le long du côté libre
+      P68.st.murets++; const ry = i !== 0 ? Math.PI / 2 : 0, pi = P68C.pierre;
+      for (let k = -1; k <= 1; k++) { const kk = 0.9 + p68H(p.tx + k, p.ty) * 0.2, wx = x + px * k * 5.2, wz = z + pz * k * 5.2;
+        g.box(wx, p.h - 0.4, wz, 5.4, 3.4 + kk * 0.8, 3.2, pi.map(v => v * kk), ry + (kk - 1) * 0.6);
+        g.box(wx, p.h + 3 + kk * 0.8, wz, 4.6, 0.8, 2.8, P68C.mousseP.map(v => v * kk), ry + (kk - 1) * 0.6); }
+    }
+  }
+}
+/* version lointaine : silhouette à 2 tons (8 triangles) */
+function p68ArbreLod(g, x, z, h, kv) {
+  const top = [x, h + 26, z], bot = [x, h + 6, z], R = 10.5, c1 = P68C.feuilleC.map(v => v * kv * 0.9), c0 = P68C.feuilleSombre.map(v => v * kv), mid = h + 15;
+  for (let q = 0; q < 4; q++) { const a = q / 4 * 6.2832 + 0.4, b = (q + 1) / 4 * 6.2832 + 0.4, A = [x + Math.cos(a) * R, mid, z + Math.sin(a) * R], B = [x + Math.cos(b) * R, mid, z + Math.sin(b) * R], ctr = [x, mid, z];
+    p68Tri(g, top, A, B, c1, P68C.feuille, P68C.feuille, ctr); p68Tri(g, bot, B, A, c0, P68C.feuille.map(v => v * 0.8), P68C.feuille.map(v => v * 0.8), ctr); }
+}
+/* ombre de repli (sans ombres GPU) : longue, étirée à l'opposé du soleil */
+function p68OmbreArbre(g, x, z, h, base) {
+  const sc = p68Mix(e3Sombre(base, 0.55), [0.12, 0.16, 0.22], 0.35), dx = -0.88, dz = -0.47, cx = x + dx * 9, cz = z + dz * 9;
+  for (let q = 0; q < 8; q++) { const a0 = q / 8 * 6.2832, a1 = (q + 1) / 8 * 6.2832, P = a => { const u = Math.cos(a) * 15, w = Math.sin(a) * 8; return [cx + dx * u - dz * w, h + 0.3, cz + dz * u + dx * w]; };
+    e3T(g, [cx, h + 0.3, cz], P(a0), P(a1), sc); }
+}
+/* ---------- 3) tapis d'herbe en éventail, fleurs blanches, cailloux ---------- */
+function p68Touffe(g, x, z, h, t, sd, haut) {
+  const v0 = g.v.length, nb = 5, root = p68Mix([0.16, 0.22, 0.18], P68C.ombreBleue, 0.3 * (1 - t)), tip = p68Mix(p68Mix([0.32, 0.42, 0.3], [0.26, 0.38, 0.42], 1 - t), [0.62, 0.64, 0.38], t * t * 0.7);
+  for (let k = 0; k < nb; k++) { const a = sd * 6.28 + (k - 2) * 0.55, lean = 1.6 + p68H(sd * 9 + k, k) * 1.6, H = haut * (0.65 + p68H(k, sd * 7) * 0.5), ca = Math.cos(a), sa = Math.sin(a);
+    p68Tri(g, [x - sa * 0.55, h, z + ca * 0.55], [x + sa * 0.55, h, z - ca * 0.55], [x + ca * lean, h + H, z + sa * lean], root, root, tip); }
+  e3Sway(g, v0, h, haut + 1); P68.st.touffes++;
+}
+function p68Fleur(g, x, z, h, c) { const y = h + 1.6; p68Tri(g, [x - 0.9, y, z], [x + 0.9, y, z], [x, y + 0.5, z + 0.9], c, c, c.map(v => v * 0.9)); p68Tri(g, [x - 0.9, y, z], [x, y + 0.5, z - 0.9], [x + 0.9, y, z], c, c, c); p68Tri(g, [x, h, z], [x + 0.2, y, z], [x - 0.2, y, z], [0.2, 0.3, 0.2], [0.2, 0.3, 0.2], [0.2, 0.3, 0.2]); }
+function p68Caillou(g, x, z, h, k) { const c = P68C.pierre.map(v => v * k), t = [x, h + 1.1, z]; const P = [[x - 1.3, h, z - 0.8], [x + 1.2, h, z - 1], [x + 1, h, z + 1], [x - 1.1, h, z + 1.1]]; for (let q = 0; q < 4; q++) p68Tri(g, P[q], P[(q + 1) & 3], t, c, c, c.map(v => v * 1.15), [x, h + 0.3, z]); }
+try {
+  const pl0 = v57Plantes;
+  v57Plantes = function (g, m, l, tx, ty, x, z, h, r, r2, base) {
+    if (!(p68W1() && l === NIV.HERBE)) return pl0.apply(this, arguments);
+    try {
+      const T = CONFIG.TAILLE_MONDE, zn = m.zone ? m.zone[ty * T + tx] : 0, vert = base[1] > base[0] * 1.04;
+      if (zn === 2) return pl0.apply(this, arguments);
+      const t = p68Tache(tx, ty), r3 = p68H(tx * 2.7, ty * 5.3), r4 = p68H(tx * 9.1, ty * 1.3);
+      if (vert) {
+        const n = r3 < 0.45 ? 3 : r3 < 0.85 ? 2 : 1;
+        for (let q = 0; q < n; q++) { const a = q * 2.4 + r4 * 6.28, d = 2.5 + q * 1.8; p68Touffe(g, x + Math.cos(a) * d, z + Math.sin(a) * d, e3Vy(x + Math.cos(a) * d, z + Math.sin(a) * d, l), t, p68H(tx + q, ty * 3 + q), 4.2 + r3 * 2.4); }
+        if (r4 < 0.42) { const nf = 1 + (r4 * 7 | 0) % 3; for (let q = 0; q < nf; q++) { const a = q * 2.1 + r3 * 6, d = 4.5 + q; p68Fleur(g, x + Math.cos(a) * d, z + Math.sin(a) * d, h, q & 1 ? [0.96, 0.93, 0.82] : [0.98, 0.98, 0.95]); } }
+        if (r2 >= 0.2 && r2 < 0.26) pl0.apply(this, arguments);   // bouquets / champignons d'origine
+      } else {   // bord des chemins : cailloux et une touffe
+        if (r3 < 0.5) p68Caillou(g, x + (r4 - 0.5) * 8, z + (r3 - 0.5) * 8, h, 0.85 + r4 * 0.3);
+        if (r4 < 0.35) p68Caillou(g, x - 3, z + 2.5, h, 0.8 + r3 * 0.3);
+        if (r3 > 0.7) p68Touffe(g, x + 5, z - 4, h, t, r4, 3.6);
+      }
+    } catch (e) { p68Err("plantes", e); }
+  };
+} catch (e) { p68Err("plantes init", e); }
+/* ---------- arbres : greffe dans le générateur de morceaux du monde 1 (v57Morceau1 + v57MorceauGen) ---------- */
+try {
+  let s = v57Morceau1 ? v57Morceau1.toString() : "";
+  const R = [
+    ["      if (lod) { g.cyl(cxm, h, czm, 9, 0, dec === DECOR.SAPIN ? 30 : 24, 4, cm, cl); continue; }",
+     "      if (lod) { if (dec === DECOR.SAPIN) g.cyl(cxm, h, czm, 9, 0, 30, 4, cm, cl); else p68ArbreLod(g, cxm, czm, h, kv); continue; }"],
+    ["      if (TR.ombre && !E3.shReal) { const ox = cxm + 4, oz = czm + 3, sc = e3Sombre(base, 0.62); for (let q = 0; q < 6; q++) { const a0 = q / 6 * 6.2832, a1 = (q + 1) / 6 * 6.2832; e3T(g, [ox, h + 0.3, oz], [ox + Math.cos(a0) * 11, h + 0.3, oz + Math.sin(a0) * 8], [ox + Math.cos(a1) * 11, h + 0.3, oz + Math.sin(a1) * 8], sc); } }",
+     "      if (TR.ombre && !E3.shReal) p68OmbreArbre(g, cxm, czm, h, base);"],
+  ];
+  let ok = /^function v57Morceau1F\(cx, cy, lod\) \{/.test(s);
+  for (const [a, b] of R) { if (!ok) break; if (s.split(a).length !== 2) { ok = false; p68Err("arbres src", a.slice(0, 50)); break; } s = s.replace(a, b); }
+  const motif = "for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {";
+  if (ok && s.split(motif).length === 2) {
+    const f1 = (0, eval)("(" + s.replace(/^function v57Morceau1F\(/, "function p68Morceau1F(") + ")");
+    const fg = (0, eval)("(" + s.replace(/^function v57Morceau1F\(cx, cy, lod\) \{/, "function* p68MorceauGenF(cx, cy, lod) {").replace(motif, "for (let j = 0; j < n; j++) for (let i = (yield 0, 0); i < n; i++) {").replace("  const nn = g.v.length / 9, he = w.v.length > 0;", "  yield 0;\n  const nn = g.v.length / 9, he = w.v.length > 0;") + ")");
+    v57Morceau1 = f1; v57MorceauGen = fg; P68.arbresOK = true;
+  } else p68Err("arbres", "motif");
+} catch (e) { p68Err("arbres init", e); }
+try {
+  const pa0 = p620Arbre3D;
+  p620Arbre3D = function (g, dec, x, h, z, r, dense, cd, cm, cl, pal, tx, ty, v0, m) {
+    if (!(v0 >= 0 && m && dec !== DECOR.SAPIN && p68W1())) return pa0.apply(this, arguments);
+    try { const n0 = g.v.length; p68Arbre(g, m, tx, ty, x, z, h, r, dense, dec === DECOR.ARBRE2, cm); e3Sway(g, v0, h, 34); if (P68.props.length) p68Props(g); return; }
+    catch (e) { p68Err("arbre", e); P68.props = []; return pa0.apply(this, arguments); }
+  };
+  P68.arbreWrap = true;
+} catch (e) { p68Err("arbre wrap", e); }
+/* ---------- 4) lumière : soleil rasant doré, ombres et ambiance froides (jour, extérieur, monde 1) ---------- */
+try {
+  const te0 = e3Teinte;
+  e3Teinte = function (A) {
+    te0.apply(this, arguments);
+    try {
+      if (!p68W1() || !A || !A.sun) return;
+      const day = Math.max(0, 1 - (A.nu || 0) * 1.4), k = day * (window.__p68off ? 0 : 1); if (k <= 0.01) return;
+      A.sun = A.sun.map((v, i) => v * (1 + ([0.24, 0.02, -0.26][i]) * k));
+      A.amb = A.amb.map((v, i) => v * (1 + ([-0.3, -0.22, -0.06][i]) * k));
+      const L2 = [0.82, 0.42, 0.4], n2 = Math.hypot(...L2), M = A.L.map((v, i) => v * (1 - 0.6 * k) + L2[i] / n2 * 0.6 * k), mm = Math.hypot(...M) || 1; A.L = M.map(v => v / mm);
+      if (A.hor) A.hor = p68Mix(A.hor, [0.96, 0.84, 0.64], 0.32 * k);
+      if (A.top) A.top = p68Mix(A.top, [0.36, 0.52, 0.74], 0.25 * k);
+      P68.lum = (P68.lum || 0) + 1;
+    } catch (e) { p68Err("lum", e); }
+  };
+} catch (e) { p68Err("lum init", e); }
+/* ---------- 5) Sangoku : gi orange, ceinture / poignets / bottes bleus (modèle 3D détaillé 64.0 gardé) ---------- */
+try {
+  const st0 = v41Style;
+  v41Style = function (id, P) {
+    const S = st0.apply(this, arguments);
+    try { if (id === "sangoku" && !window.__p68gi) { const H = v41H, o = H("#ee7a1c"); Object.assign(S, { top: o, sleeve: o, pants: v41K(o, 0.93), belt: H("#2a4ab0"), wrist: H("#2a4ab0"), boots: H("#22348a") }); } } catch (e) { p68Err("gi", e); }
+    return S;
+  };
+} catch (e) { p68Err("gi init", e); }
+/* ---------- 6) longue ombre du héros (sans ombres GPU : les ombres réelles s'en chargent sinon) ---------- */
+try {
+  const eh0 = e3Hero;
+  e3Hero = function (dt, U, A) {
+    const r = eh0.apply(this, arguments);
+    try {
+      if (p68W1() && U && U.ombre && E3.hx != null && !E3.shReal && !AV.nuageActif && E3_TIERS[E3.tier].ombre && !(A && A.nu > 0.7)) {
+        const L = (A && A.L) || [0.8, 0.45, 0.4], hl = Math.hypot(L[0], L[2]) || 1, dx = -L[0] / hl, dz = -L[2] / hl, len = Math.min(26, 13 / Math.max(0.35, L[1] / Math.max(0.2, hl)) * 0.9);
+        const up = 1 - Math.min(0.6, (E3.hy - E3.hGround) / 40);
+        P68.nOmbre = (P68.nOmbre || 0) + 1; const gy0 = (E3.hGround != null && isFinite(E3.hGround) ? E3.hGround : e3Sol(E3.hx, E3.hz)) + 0.7; g3Mesh(U.ombre, M4.trs(E3.hx + dx * len * 0.55, gy0, E3.hz + dz * len * 0.55, Math.atan2(-dz, dx), 0, 0, len * 0.6 * up, 1, 3.3 * up), { a: 0.4, tint: [0.03, 0.05, 0.1, 1] });
+      }
+    } catch (e) { p68Err("ombre", e); }
+    return r;
+  };
+} catch (e) { p68Err("ombre init", e); }
 
 </script>
 </body>
