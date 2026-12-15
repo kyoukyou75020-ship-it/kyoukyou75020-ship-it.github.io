@@ -1,7 +1,7 @@
 {
- "v": "68.0",
- "date": "2026-12-14 12:39",
+ "v": "69.0",
+ "date": "2026-12-15 10:01",
  "test": true,
  "publie": true,
- "notes": "Version de test 68.0 publiée (testée dans Node uniquement : non validée visuellement, ni navigateur, ni téléphone ; FPS non garantis) : Terre de Sangoku en 3D façon forêt à lumière dorée — sol terreux et moussu avec taches de soleil, tapis d'herbe en éventail et petites fleurs blanches, arbres noueux (tronc tordu, racines, branches, houppier en grappes), tonneaux cerclés et murets moussus en lisière, soleil rasant chaud et ombres froides, longue ombre du héros, Sangoku en gi orange (ceinture, poignets, bottes bleus) en 3D. Contient la 67.0 (caméra libre). Sauvegardes compatibles."
+ "notes": "Version de test 69.0 publiée (testée dans Node uniquement : ni navigateur, ni téléphone) : arbres agrandis (environ 2,6 à 3,9 fois la hauteur de Sangoku), majorité de beaux sapins dans la Terre de Sangoku, arbres agrandis dans les autres mondes, fondu élargi des arbres entre la caméra et le héros, caméra empêchée de finir dans un tronc, petits animaux un peu agrandis, grands sapins en mode 2D. Contient la 68.0. Sauvegardes compatibles."
 }

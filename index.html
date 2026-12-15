@@ -6083,6 +6083,7 @@ function dessinerScene() {
   // Kamehameha : boule + rayon, triés avec le décor (derrière Sangoku quand il vise le haut)
   const kameDerriere = perso.kame && perso.kame.dir === "haut";
   if (kameDerriere) items.push({ y: perso.y - 0.5, dessiner: () => dessinerKame(o, e) });
+  try { if (typeof p69Items2D === 'function') p69Items2D(items, o, e, visible, S); } catch (_) { }
   items.sort((a, b) => a.y - b.y);
   for (const it of items) it.dessiner();
   if (perso.kame && !kameDerriere) dessinerKame(o, e);
@@ -34176,8 +34177,8 @@ const FS42 = G3_FS_MESH.replace("varying vec3 vC;", "uniform vec4 uCut; uniform 
   .replace("void main(){ vec3 c = vC;", `float p92B2(vec2 a){ a = floor(a); return fract(a.x*0.5 + a.y*a.y*0.75); }
 void main(){
  if (uCut.w > 0.0) { vec3 d = uCut.xyz - uCutC; float t = dot(vW - uCutC, d)/dot(d, d);
-  if (t > 0.03 && t < 0.95 && vW.y > uCut.y - 3.0) { float r = length(vW - (uCutC + d*t)), R = uCut.w*(0.45 + 0.55*t);
-   if (r < R) { if (!gl_FrontFacing) discard; float k = (1.0 - smoothstep(R*0.5, R, r))*0.82; float th = p92B2(gl_FragCoord.xy*0.5)*0.25 + p92B2(gl_FragCoord.xy); if (k > th) discard; } } }
+  if (t > 0.0 && t < 0.97 && vW.y > uCut.y - 3.0) { float r = length(vW - (uCutC + d*t)), R = uCut.w*(0.45 + 0.55*t);
+   if (r < R) { if (!gl_FrontFacing) discard; float k = (1.0 - smoothstep(R*0.35, R, r))*0.95; float th = p92B2(gl_FragCoord.xy*0.5)*0.25 + p92B2(gl_FragCoord.xy); if (k > th) discard; } } }
  vec3 c = vC;`);
 try {
   const v41p = v41Prog;
@@ -34211,7 +34212,7 @@ function p92Cut(on) {
   try {
     const gl = G3.gl, P = G3.P && G3.P.m; if (!gl || !P || !P.__42 || !P.u.uCut) return;
     gl.useProgram(P.p);
-    if (on && V42.cut && E3.hx != null && G3.env && G3.env.cam) { gl.uniform4f(P.u.uCut, E3.hx, (E3.hy || 0) + 7, E3.hz, 17); gl.uniform3fv(P.u.uCutC, G3.env.cam); }
+    if (on && V42.cut && E3.hx != null && G3.env && G3.env.cam) { gl.uniform4f(P.u.uCut, E3.hx, (E3.hy || 0) + 7, E3.hz, window.__p69off ? 17 : 36); gl.uniform3fv(P.u.uCutC, G3.env.cam); }
     else gl.uniform4f(P.u.uCut, 0, 0, 0, 0);
   } catch (_) { }
 }
@@ -39059,7 +39060,7 @@ function p99CheminVille(J) {
 })();
 
 /* ===== v49 : APPLI (PWA) — version, mise à jour, installation ===== */
-const P100 = { V: "68.0", err: [], bip: null, nv: null, verif: 0, majEnCours: false };
+const P100 = { V: "69.0", err: [], bip: null, nv: null, verif: 0, majEnCours: false };
 function p100Err(w, e) { if (P100.err.length < 12) P100.err.push(w + ": " + (e && e.message || e)); }
 function p100Site() { return /^https?:$/.test(location.protocol); }
 function p100Cmp(a, b) { const A = String(a).split(".").map(Number), B = String(b).split(".").map(Number); for (let i = 0; i < Math.max(A.length, B.length); i++) { const d = (A[i] || 0) - (B[i] || 0); if (d) return d; } return 0; }
@@ -55575,6 +55576,227 @@ try {
     return r;
   };
 } catch (e) { p68Err("ombre init", e); }
+
+
+/* ===================== v69.0 : arbres à l'échelle — plus hauts que les personnages =====================
+   Constat (vidéo de l'utilisateur) : en 68.0 les arbres mesurent ~0,3 à 0,8× la hauteur de Sangoku (≈ 41 unités).
+   - Monde 1 (Terre de Sangoku) : majorité de sapins 🌲 (tronc brun visible, 5 étages de cônes aux bords dentelés,
+     vert sapin foncé, pointes éclairées, dessous sombre, balancement), ~18 % de feuillus noueux de la 68.0 agrandis.
+     Hauteur ≈ 2,6 à 3,9 × Sangoku (variation naturelle). LOD lointain : sapin simplifié (silhouette haute).
+   - Autres mondes extérieurs : même correction d'échelle (hauteur ×3, largeur ×1,7), style propre conservé.
+   - Personnages : tailles inchangées. Collisions : inchangées (troncs = tuiles d'arbre, comme avant).
+   Tout est construit dans la géométrie des morceaux (aucun coût par image hors triangles). */
+const P69 = { err: 0, st: { sapins: 0, feuillus: 0, autres: 0 }, HH: 41.1 };
+function p69Err(k, e) { if (P69.err++ < 6) console.warn("v69 " + k, (e && e.stack) || e); }
+const p69H = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+const p69Mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+const P69C = { bois: [0.33, 0.22, 0.13], boisC: [0.46, 0.32, 0.19], bas: [0.07, 0.17, 0.11], mid: [0.12, 0.29, 0.17], haut: [0.2, 0.4, 0.22], pointe: [0.4, 0.58, 0.3] };
+function p69Tri(g, a, b, c, ca, cb, cc, ctr) {
+  const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+  let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+  if (ctr) { const mx = (a[0] + b[0] + c[0]) / 3 - ctr[0], my = (a[1] + b[1] + c[1]) / 3 - ctr[1], mz = (a[2] + b[2] + c[2]) / 3 - ctr[2]; if (mx * nx + my * ny + mz * nz < 0) { nx = -nx; ny = -ny; nz = -nz; } }
+  else if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
+  g.v.push(a[0], a[1], a[2], nx, ny, nz, ca[0], ca[1], ca[2], b[0], b[1], b[2], nx, ny, nz, cb[0], cb[1], cb[2], c[0], c[1], c[2], nx, ny, nz, cc[0], cc[1], cc[2]);
+}
+/* échelle d'un arbre autour de sa base (x, h, z) : hauteur ky, largeur kx ; le sway encodé est conservé */
+function p69Scale(g, v0, x, h, z, kx, ky) {
+  const v = g.v;
+  for (let i = v0; i < v.length; i += 9) {
+    v[i] = x + (v[i] - x) * kx; v[i + 2] = z + (v[i + 2] - z) * kx; v[i + 1] = h + (v[i + 1] - h) * ky;
+    let nx = v[i + 3] / kx, ny = v[i + 4] / ky, nz = v[i + 5] / kx; const l = Math.hypot(nx, ny, nz) || 1; v[i + 3] = nx / l; v[i + 4] = ny / l; v[i + 5] = nz / l;
+  }
+}
+/* étage de sapin : plateau de branches dentelé (dessous sombre) + dessus en pente vers l'étage suivant */
+function p69Etage(g, x, y, z, R, Rn, H, n, cB, cT, seed, rot) {
+  const B = [], T = [], M = [], ctr = [x, y + H * 0.4, z];
+  for (let i = 0; i < n; i++) { const a = rot + i / n * 6.2832, j = (i & 1) ? 1.0 : 0.7 + p69H(seed + i * 1.7, i * 3.1) * 0.12, d = (i & 1) ? 0.13 * H : -0.02 * H;
+    B.push([x + Math.cos(a) * R * j, y - d, z + Math.sin(a) * R * j]);
+    T.push([x + Math.cos(a) * Rn * 1.0, y + H * 0.42, z + Math.sin(a) * Rn]);
+    M.push([x + Math.cos(a) * Rn * 0.55, y + H, z + Math.sin(a) * Rn * 0.55]); }
+  const dk = cB.map(v => v * 0.62);
+  for (let i = 0; i < n; i++) { const k = (i + 1) % n, sh = 0.84 + 0.16 * Math.cos(rot + (i + 0.5) / n * 6.2832 - 0.8);
+    const cb = cB.map(v => v * sh), ct = cT.map(v => v * sh);
+    // dessous / bord
+    p69Tri(g, B[i], B[k], T[k], dk, dk, cb, ctr); p69Tri(g, B[i], T[k], T[i], dk, cb, cb, ctr);
+    // dessus
+    p69Tri(g, T[i], T[k], M[k], cb, cb, ct, ctr); p69Tri(g, T[i], M[k], M[i], cb, ct, ct, ctr); }
+}
+function p69Pointe(g, x, y, z, R, H, n, cB, cT, rot) {
+  const A = [x, y + H, z], ctr = [x, y + H * 0.3, z];
+  for (let i = 0; i < n; i++) { const a0 = rot + i / n * 6.2832, a1 = rot + (i + 1) / n * 6.2832, j0 = (i & 1) ? 1 : 0.76, j1 = ((i + 1) & 1) ? 1 : 0.76;
+    const sh = 0.84 + 0.16 * Math.cos(a0 - 0.8); p69Tri(g, [x + Math.cos(a0) * R * j0, y - ((i & 1) ? 0.08 * H : 0), z + Math.sin(a0) * R * j0], [x + Math.cos(a1) * R * j1, y - (((i + 1) & 1) ? 0.08 * H : 0), z + Math.sin(a1) * R * j1], A, cB.map(v => v * sh), cB.map(v => v * sh), cT, ctr); }
+}
+function p69Sapin(g, tx, ty, x, z, h, r, dense, lod) {
+  const s1 = p69H(tx * 2.9, ty * 1.3), s2 = p69H(tx * 0.7 + 3, ty * 5.1 + 1), kv = 0.86 + r * 0.26;
+  const Ht = P69.HH * (2.6 + s1 * 1.25) * (dense ? 1.04 : 1);   // 2,6 à 3,85 × Sangoku
+  const R = Ht * (dense ? 0.15 : 0.17) * (0.92 + s2 * 0.16);
+  P69.st.sapins++;
+  if (lod) {
+    p69Etage(g, x, h + Ht * 0.1, z, R * 1.05, R * 0.6, Ht * 0.5, 5, P69C.bas.map(v => v * kv), P69C.mid.map(v => v * kv), tx * 3 + ty, s2 * 3);
+    p69Pointe(g, x, h + Ht * 0.46, z, R * 0.75, Ht * 0.54, 5, P69C.mid.map(v => v * kv), P69C.pointe.map(v => v * kv), s1 * 3);
+    return;
+  }
+  const bois = P69C.bois.map(v => v * kv), boisC = P69C.boisC.map(v => v * kv);
+  const tronc = Ht * 0.2;
+  if (!dense) g.cyl(x, h - 0.5, z, 2.4, 1.4, tronc + 3, 5, bois, boisC);
+  const n = 5, y0 = h + (dense ? Ht * 0.07 : tronc * 0.72), span = Ht - (y0 - h), step = span * 0.66 / n;
+  for (let k = 0; k < n; k++) {
+    const u = k / (n - 1), yb = y0 + step * k, Rk = R * (1 - 0.66 * u);
+    const cB = p69Mix(P69C.bas, P69C.mid, u * 0.8).map(v => v * kv), cT = p69Mix(P69C.mid, P69C.haut, u).map(v => v * kv);
+    if (k < n - 1) { const Rn = R * (1 - 0.66 * (k + 1) / (n - 1)); p69Etage(g, x, yb, z, Rk, Rn, step * 1.25, k < 2 ? 7 : 6, cB, cT, tx * 11 + ty * 7 + k * 3, s1 * 6 + k * 0.45); }
+    else p69Pointe(g, x, yb, z, Rk * 1.15, Ht - (yb - h), 6, cT, P69C.pointe.map(v => v * kv), s1 * 6 + k * 0.45);
+  }
+}
+function p69Feuillu(g, m, tx, ty, x, z, h, r, dense, grand, cm) {
+  const v0 = g.v.length; P69.st.feuillus++;
+  p68Arbre(g, m, tx, ty, x, z, h, r, dense, grand, cm);
+  const s = p69H(tx * 3.3 + 9, ty * 2.1 + 4), ky = P69.HH * (2.6 + s * 1.2) / 31;
+  p69Scale(g, v0, x, h, z, 1.35 + s * 0.2, ky);
+}
+/* monde 1 : greffe dans p620Arbre3D (arbres du décor + arbres qui tombent / jeunes arbres) */
+try {
+  const p0 = p620Arbre3D;
+  p620Arbre3D = function (g, dec, x, h, z, r, dense, cd, cm, cl, pal, tx, ty, v0, m) {
+    const w1 = (AV.monde || 1) === 1;
+    if (!w1 || window.__p69off) return p0.apply(this, arguments);
+    try {
+      const f = p69H(tx * 5.7 + 2, ty * 3.1 + 8), feuillu = dec !== DECOR.SAPIN && f < 0.18;
+      const n0 = g.v.length;
+      if (feuillu && m) p69Feuillu(g, m, tx, ty, x, z, h, r, dense, dec === DECOR.ARBRE2, cm);
+      else { if (feuillu) { /* arbre tombé sans carte : sapin */ } p69Sapin(g, tx, ty, x, z, h, r, dense, false); }
+      if (v0 >= 0) e3Sway(g, v0, h, 90);
+      if (m && typeof P68 !== "undefined" && P68.props && P68.props.length) p68Props(g);
+      return;
+    } catch (e) { p69Err("arbre", e); return p0.apply(this, arguments); }
+  };
+} catch (e) { p69Err("arbre wrap", e); }
+/* monde 1 : arbres lointains (LOD) — remplacement dans v57Morceau1 / v57MorceauGen */
+try {
+  const R = [["if (lod) { if (dec === DECOR.SAPIN) g.cyl(cxm, h, czm, 9, 0, 30, 4, cm, cl); else p68ArbreLod(g, cxm, czm, h, kv); continue; }",
+    "if (lod) { if (window.__p69off) { if (dec === DECOR.SAPIN) g.cyl(cxm, h, czm, 9, 0, 30, 4, cm, cl); else p68ArbreLod(g, cxm, czm, h, kv); } else p69Sapin(g, tx, ty, cxm, czm, h, r, false, true); continue; }"]];
+  const motif = "for (let j = 0; j < n; j++) for (let i = (yield 0, 0); i < n; i++) {";
+  let s1 = v57Morceau1.toString(), sg = v57MorceauGen.toString(), ok = true;
+  for (const [a, b] of R) { if (s1.split(a).length !== 2 || sg.split(a).length !== 2) { ok = false; p69Err("lod src", a.slice(0, 40)); break; } s1 = s1.replace(a, b); sg = sg.replace(a, b); }
+  if (ok) { v57Morceau1 = (0, eval)("(" + s1 + ")"); v57MorceauGen = (0, eval)("(" + sg + ")"); P69.lodOK = true; }
+} catch (e) { p69Err("lod init", e); }
+/* autres mondes extérieurs : arbres agrandis (hauteur ×3, largeur ×1,7), style conservé */
+try {
+  const em0 = (typeof V57 !== 'undefined' && V57.em0) || e3Morceau;
+  let s = em0.toString();
+  const A = "      e3Sway(g, v0, h, 34);\n    } else if (dec === DECOR.ROCHER)";
+  const Bl = "      if (lod) { g.cyl(cxm, h, czm, 9, 0, dec === DECOR.SAPIN ? 30 : 24, 4, cm, cl); continue; }";
+  if (s.split(A).length === 2 && s.split(Bl).length === 2 && /^function e3Morceau\(/.test(s)) {
+    s = s.replace(A, "      e3Sway(g, v0, h, 34);\n      if (!window.__p69off && !E3.sc) { p69Scale(g, v0, cxm, h, czm, 1.3, 3.0 + p69H(tx * 1.9, ty * 2.7) * 1.2); P69.st.autres++; }\n    } else if (dec === DECOR.ROCHER)");
+    s = s.replace(Bl, "      if (lod) { const vL = g.v.length; g.cyl(cxm, h, czm, 9, 0, dec === DECOR.SAPIN ? 30 : 24, 4, cm, cl); if (!window.__p69off && !E3.sc) p69Scale(g, vL, cxm, h, czm, 1.3, 3.0 + p69H(tx * 1.9, ty * 2.7) * 1.2); continue; }");
+    const nf = (0, eval)("(" + s + ")"); P69.autresFn = nf;
+    const ew = e3Morceau;
+    e3Morceau = function (cx, cy, lod) { if (!((AV.monde || 1) === 1 && !E3.sc && jeu.scene === sceneMonde)) { try { return nf(cx, cy, lod); } catch (e) { p69Err("autres morceau", e); } } return ew.apply(this, arguments); };
+    P69.autresOK = true;
+  } else p69Err("autres", "motif");
+} catch (e) { p69Err("autres init", e); }
+
+
+/* ===================== v69.0 (b) : fondu renforcé, animaux, arbres du mode 2D ===================== */
+/* 1) fondu : fait par patch690b.py (shader + p92Cut, sources) */
+/* 2) Petits animaux un peu agrandis (lapin ≈ hauteur du genou), sans toucher aux collisions */
+const P69_AN = { lapin: 1.3, poule: 1.3, hibou: 1.2, raptor: 1.15, raptornuit: 1.15 };
+try {
+  const d0 = v41AnDessin0;
+  v41AnDessin0 = function (a, st, now, mort) {
+    const f = P69_AN[a && a.type]; if (!f || window.__p69off || (a && a.boss)) return d0.apply(this, arguments);
+    const anc = a.D, w0 = anc && anc.w;
+    try { if (anc && w0) { const w1 = Math.min(w0 * f, 1.6 * (11)); a.D = Object.assign({}, anc, { w: w0 * f }); } return d0.apply(this, arguments); }
+    finally { a.D = anc; }
+  };
+  P69.anOK = true;
+} catch (e) { p69Err("animaux", e); }
+/* 3) Mode 2D (repli) : grands sapins / feuillus dessinés dans la scène triée, plus hauts que les personnages */
+const P69_2D = { cache: new Map(), n: 0 };
+function p69Sprite2D(dec, v) {
+  const key = dec + ":" + v; let c = P69_2D.cache.get(key); if (c) return c;
+  const feuillu = dec !== DECOR.SAPIN && v >= 4;
+  const Hh = Math.round(62 + (v % 4) * 7);          // 62 à 83 px, personnage 2D ≈ 26 px
+  const W = feuillu ? 60 : 58;
+  c = document.createElement("canvas"); c.width = W; c.height = Hh + 4;
+  const g = c.getContext("2d");
+  const cx = W / 2, base = Hh + 2;
+  g.fillStyle = "rgba(0,0,0,0.22)"; g.beginPath(); g.ellipse(cx, base - 1, W * 0.36, 3.5, 0, 0, 6.2832); g.fill();
+  const troncH = feuillu ? Hh * 0.42 : Hh * 0.2;
+  g.fillStyle = "#3a2616"; g.fillRect(cx - 3.5, base - troncH - 2, 7, troncH + 2);
+  g.fillStyle = "#5a3c24"; g.fillRect(cx - 3.5, base - troncH - 2, 2.5, troncH + 2);
+  if (feuillu) {
+    const cy = base - troncH - Hh * 0.22, rx = W * 0.46, ry = Hh * 0.3;
+    g.fillStyle = "#1d1209"; g.beginPath(); g.ellipse(cx, cy + 2, rx + 1.5, ry + 1.5, 0, 0, 6.2832); g.fill();
+    g.fillStyle = "#2f5a24"; g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, 6.2832); g.fill();
+    g.fillStyle = "#3f7430"; g.beginPath(); g.ellipse(cx - rx * 0.2, cy - ry * 0.25, rx * 0.65, ry * 0.6, 0, 0, 6.2832); g.fill();
+    g.fillStyle = "#5a9440"; g.beginPath(); g.ellipse(cx - rx * 0.3, cy - ry * 0.45, rx * 0.32, ry * 0.3, 0, 0, 6.2832); g.fill();
+  } else {
+    const y0 = base - troncH * 0.55, top = 2, span = y0 - top, n = 4;
+    for (let k = n - 1; k >= 0; k--) {
+      const yb = y0 - span * 0.6 * k / n, Rk = W * 0.49 * (1 - 0.5 * k / (n - 1));
+      const hgt = k === n - 1 ? yb - top : span * 0.6 / n * 1.75;
+      const pts = [];
+      for (let q = 0; q <= 6; q++) { const u = q / 6, x = cx - Rk + 2 * Rk * u, jag = (q % 3 === 1) ? 2.5 : (q % 3 === 2 ? -0.8 : 0.8); pts.push([x, yb + (q === 0 || q === 6 ? 0 : jag)]); }
+      g.fillStyle = "#0c1c11"; g.beginPath(); g.moveTo(cx, yb - hgt - 1.5); for (const p of pts) g.lineTo(p[0] + (p[0] < cx ? -1.3 : 1.3), p[1] + 1.3); g.closePath(); g.fill();
+      g.fillStyle = k === 0 ? "#1b3d22" : k === 1 ? "#214a28" : "#28552d"; g.beginPath(); g.moveTo(cx, yb - hgt); for (const p of pts) g.lineTo(p[0], p[1]); g.closePath(); g.fill();
+      g.fillStyle = "#35693a"; g.beginPath(); g.moveTo(cx, yb - hgt); g.lineTo(cx - Rk * 0.62, yb + 0.3); g.lineTo(cx - Rk * 0.2, yb - 0.6); g.closePath(); g.fill();
+      g.fillStyle = "#4f8a48"; g.beginPath(); g.moveTo(cx, yb - hgt); g.lineTo(cx - Rk * 0.3, yb - hgt * 0.55); g.lineTo(cx + Rk * 0.04, yb - hgt * 0.5); g.closePath(); g.fill();
+    }
+  }
+  P69_2D.cache.set(key, c); return c;
+}
+/* 3b) insertion dans dessinerScene : faite par patch690b.py */
+function p69Items2D(items, o, e, visible, S) {
+  if (window.__p69off || !jeu || jeu.scene !== sceneMonde || !jeu.monde) return;
+  const m = jeu.monde, T = CONFIG.TAILLE_MONDE, k = Math.max(1, e);
+  const tx0 = Math.max(0, Math.floor(o.x / S) - 3), tx1 = Math.min(T - 1, Math.floor((o.x + ecran.width / e) / S) + 3);
+  const ty0 = Math.max(0, Math.floor(o.y / S) - 2), ty1 = Math.min(T - 1, Math.floor((o.y + ecran.height / e) / S) + 7);
+  for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
+    let dec = 0; try { dec = m.decorPose ? m.decorPose(tx, ty) : m.decor(tx, ty); } catch (_) { continue; }
+    if (!EST_ARBRE(dec)) continue;
+    if (m.masques && m.masques.has(ty * T + tx)) continue;
+    const key = ty * T + tx; if (m.secousses && m.secousses.has && m.secousses.has(key)) continue;
+    const bx = tx * S + 8, by = ty * S + 15; if (!visible(bx, by, 120)) continue;
+    const v = Math.floor(p69H(tx * 1.7, ty * 2.3) * ((AV.monde || 1) === 1 ? 4 : 5) + ((AV.monde || 1) === 1 ? 0 : 0)) % 5;
+    const spr = p69Sprite2D(dec, v);
+    items.push({ y: ty * S + (PROFONDEUR_DECOR[dec] || S), dessiner: () => {
+      ctx.drawImage(spr, Math.round((bx - o.x) * e - spr.width * k / 2), Math.round((by - o.y) * e - (spr.height - 2) * k), Math.round(spr.width * k), Math.round(spr.height * k));
+    } });
+    P69_2D.n++;
+  }
+}
+
+/* 4) Caméra : ne pas finir dans un tronc (autres mondes : troncs élargis ×1,7). On rapproche la caméra du héros le long du même segment. */
+try {
+  const c0 = p67CamCol;
+  p67CamCol = function (eye, tgt, gy, dt, INT) {
+    const r = c0.apply(this, arguments);
+    try {
+      if (window.__p69off || E3.sc || !jeu || !jeu.monde || jeu.scene !== sceneMonde) return r;
+      const m = jeu.monde, T = CONFIG.TAILLE_MONDE, dx = eye[0] - tgt[0], dy = eye[1] - tgt[1], dz = eye[2] - tgt[2];
+      const dans = (px, py, pz) => {
+        const tx0 = Math.floor(px / 16), tz0 = Math.floor(pz / 16);
+        for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+          const tx = tx0 + i, tz = tz0 + j; if (tx < 0 || tz < 0 || tx >= T || tz >= T) continue;
+          let d = 0; try { d = m.decor(tx, tz); } catch (_) { }
+          if (!EST_ARBRE(d)) continue;
+          const cx = tx * 16 + 8, cz = tz * 16 + 8, g = e3Sol(cx, cz);
+          if (Math.hypot(px - cx, pz - cz) < 8.5 && py < g + 75 && py > g - 4) return true;
+        }
+        return false;
+      };
+      if (dans(eye[0], eye[1], eye[2])) {
+        let u = 1;
+        for (let k = 19; k >= 4; k--) { const q = k / 20; if (!dans(tgt[0] + dx * q, tgt[1] + dy * q, tgt[2] + dz * q)) { u = q; break; } if (k === 4) u = 0.2; }
+        eye[0] = tgt[0] + dx * u; eye[1] = tgt[1] + dy * u; eye[2] = tgt[2] + dz * u;
+        const gE = p67SolMax(eye[0], eye[2]) + 5.5; if (eye[1] < gE) eye[1] = gE;
+        P69.camTronc = (P69.camTronc || 0) + 1;
+      }
+    } catch (e) { p69Err("cam tronc", e); }
+    return r;
+  };
+  P69.camOK = true;
+} catch (e) { p69Err("cam", e); }
 
 </script>
 </body>
