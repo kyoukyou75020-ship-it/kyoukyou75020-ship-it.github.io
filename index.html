@@ -19396,7 +19396,7 @@ function g3Init() {
       cv.addEventListener("webglcontextlost", e => { e.preventDefault(); G3.ok = false; G3.perdu = true; });
       cv.addEventListener("webglcontextrestored", () => { G3.ok = null; G3.perdu = false; });
     }
-    const gl = cv.getContext("webgl", { antialias: false, alpha: false, depth: true, premultipliedAlpha: false, preserveDrawingBuffer: false, powerPreference: "high-performance" }) || cv.getContext("experimental-webgl");
+    const gl = cv.getContext("webgl", { antialias: !window.__p692noaa, alpha: false, depth: true, premultipliedAlpha: false, preserveDrawingBuffer: false, powerPreference: "high-performance" }) || cv.getContext("experimental-webgl");
     if (!gl || gl.isContextLost()) return false;
     G3.cv = cv; G3.gl = gl; G3.wm = new WeakMap(); G3.cache = new Map(); G3.arenes = new Map(); G3.unit = null; if (typeof N3 !== "undefined") { N3.mesh = null; N3.ter = null; }
     G3.P.m = g3Prog(G3_VS_MESH, G3_FS_MESH); G3.P.p = g3Prog(G3_VS_PT, G3_FS_PT); G3.P.c = g3Prog(G3_VS_CIEL, G3_FS_CIEL); G3.P.e = g3Prog(G3_VS_EAU, G3_FS_EAU);
@@ -30048,7 +30048,7 @@ function e3Rendu() {
   }
   if (window.__e3fixe != null) E3.tier = window.__e3fixe;
   const TR = E3_TIERS[E3.tier], W = ecran.width, H = ecran.height, dpr = DPR();
-  const f = Math.min(1, Math.sqrt(TR.px / (W * H))), RW = Math.max(160, Math.round(W * f)), RH = Math.max(160, Math.round(H * f)), asp = RW / RH, port = asp < 1;
+  const f = Math.min(1, Math.sqrt(p692Px(TR) / (W * H))), RW = Math.max(160, Math.round(W * f)), RH = Math.max(160, Math.round(H * f)), asp = RW / RH, port = asp < 1;
   if (E3.scPrev !== E3.sc) { E3.scPrev = E3.sc; E3.pret = false; E3.hero.ok = false; if (typeof P67 !== "undefined") P67.snap = true; for (const k of [...E3.ter.keys()]) e3Liberer(k); }
   const Hr = E3.hero, CN = E3.cn = e3CineOK(AV.cine) ? AV.cine : null, px = CN ? camera.x : perso.x, pz = CN ? camera.y : perso.y;
   if (!E3.pret || Math.hypot(px - E3.cx, pz - E3.cz) > 400) { E3.cx = px; E3.cz = pz; }
@@ -30148,7 +30148,7 @@ function e3Rendu() {
   if (A.pl && Math.random() < 0.95) for (let i = 0; i < 5 * A.pl; i++) { const a = Math.random() * 6.28, r = 10 + Math.random() * 190; g3Part(E3.cx + 40 * p67F.fwdX + Math.cos(a) * r, gy + 90, E3.cz + 40 * p67F.fwdZ + Math.sin(a) * r, 0, -230, 0, 0.35, 1.6, [0.85, 0.92, 1, 0.6], { add: false }); }
   e3P('pluie');
   SH3.on = false; sh3Lier(false);
-  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; ctx.imageSmoothingEnabled = f < 0.75; ctx.drawImage(G3.cv, 0, 0, W, H); if (typeof e3Bloom === "function") { try { e3Bloom(W, H); } catch (_) { } }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; ctx.imageSmoothingEnabled = f < (window.__p692off ? 0.75 : 0.999); ctx.drawImage(G3.cv, 0, 0, W, H); if (typeof e3Bloom === "function") { try { e3Bloom(W, H); } catch (_) { } }
   if (false) { const s = e3Ecran(E3.hx, E3.hy + 14, E3.hz); if (s) { ctx.globalAlpha = 0.5; const r = 11 * (ecran.height / RH) * (1.8 * 200 / Math.max(80, s[2])); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = Math.max(1.5, dpr); ctx.beginPath(); ctx.ellipse(s[0], s[1], r * 0.6, r * 1.1, 0, 0, 6.3); ctx.stroke(); ctx.globalAlpha = 1; } }
   if (A.nu > 0.05) { const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.75); g.addColorStop(0, "rgba(0,0,20,0)"); g.addColorStop(1, `rgba(0,0,20,${(0.18 + 0.25 * A.nu).toFixed(2)})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
   ctx.restore();
@@ -30420,7 +30420,7 @@ function e3ActDessiner(C, W, H, dpr) {
   const sec = Math.max(C.secousse || 0, E3A.shake, ult && ult.t > 1.9 && ult.t < 2.5 ? 0.6 : 0, (jeu.tremble || 0) * 2);
   if (sec > 0) { const a = sec * 3.2; pos = pos.map(v => v + (Math.random() - 0.5) * a); tgt = tgt.map(v => v + (Math.random() - 0.5) * a * 0.6); }
   const fovF = 2 * Math.atan(tf * H / Z.h), P = M4.persp(fovF, W / H, 2, 900), V = M4.look(pos, tgt), VP = M4.mul(M4.trs(0, 1 - Z.h / H, 0), M4.mul(P, V));
-  const px = Math.min(TR.px * 1.15, 360000), fr = Math.min(1, Math.sqrt(px / (W * H))), RW = Math.max(160, Math.round(W * fr)), RH = Math.max(160, Math.round(H * fr));
+  const px = Math.max(Math.min(TR.px * 1.15, 360000), p692Px(TR)), fr = Math.min(1, Math.sqrt(px / (W * H))), RW = Math.max(160, Math.round(W * fr)), RH = Math.max(160, Math.round(H * fr));
   const ph3 = B.phase === 3 && !C.fini, amb = FD.amb, sn = FD.sun, cielH = g3RGB(FD.ciel[0]), cielT = g3RGB(FD.ciel[1]);
   const env = { VP, cam: pos, fov, L: [0.45, 0.8, 0.4].map(v => v / Math.hypot(0.45, 0.8, 0.4)), amb: [amb, amb, amb * (FD.nuit ? 1.25 : 1.05)], sun: FD.nuit ? [sn * 0.7, sn * 0.8, sn * 1.1] : FD.chaud ? [sn * 1.15, sn, sn * 0.8] : [sn, sn, sn * 0.95], fog: FD.brume ? [40, 260] : [170, 540], fogC: cielH, ciel: [cielH, cielT], hz: 0.42 };
   if (ph3) { env.amb = env.amb.map((v, i) => v * (i ? 0.75 : 1.1)); env.fogC = [env.fogC[0], env.fogC[1] * 0.6, env.fogC[2] * 0.6]; }
@@ -30504,7 +30504,7 @@ function e3ActDessiner(C, W, H, dpr) {
   if (ult) tb3dUlt(C, ult, WX(h0.x), WX(b.x), 0, 1, U, t, dt);
   FX3.glow = Math.max(0, FX3.glow - dt * 2.2);
   g3MajParts(dt); g3DessinerParts(RH);
-  const c = ctx; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = fr < 0.75; c.drawImage(G3.cv, 0, 0, W, H); c.restore();
+  const c = ctx; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = fr < (window.__p692off ? 0.75 : 0.999); c.drawImage(G3.cv, 0, 0, W, H); c.restore();
   try { e3Bloom(W, H); } catch (_) { }
   // surcouche 2D : barres des sbires, nombres flottants, flash, HUD
   const pr = E3A.pr, cc = ctx, kk = Math.max(2, G.ks * 0.7);
@@ -30705,7 +30705,7 @@ function e3PkScene(C, Z, W, H, dpr) {
     let pos = [tgt[0] + Math.sin(yaw) * Math.cos(pit) * d0, tgt[1] + Math.sin(pit) * d0, tgt[2] + Math.cos(yaw) * Math.cos(pit) * d0];
     if (A.flash > 0) pos = pos.map(v => v + (Math.random() - 0.5) * 1.6);
     const fovF = 2 * Math.atan(tf * H / Z.h), P = M4.persp(fovF, W / H, 2, 900), V = M4.look(pos, tgt), VP = M4.mul(M4.trs(Z.w / W - 1, 1 - Z.h / H, 0), M4.mul(P, V));
-    const px = Math.min(TR.px * 1.1, 330000), fr = Math.min(1, Math.sqrt(px / (W * H))), RW = Math.max(160, Math.round(W * fr)), RH = Math.max(160, Math.round(H * fr));
+    const px = Math.max(Math.min(TR.px * 1.1, 330000), p692Px(TR)), fr = Math.min(1, Math.sqrt(px / (W * H))), RW = Math.max(160, Math.round(W * fr)), RH = Math.max(160, Math.round(H * fr));
     const cielH = g3RGB(FD.ciel[0]), cielT = g3RGB(FD.ciel[1]), sn = FD.sun, amb = FD.amb;
     g3Debut(RW, RH, { VP, cam: pos, fov: fovF, L: [0.45, 0.8, 0.4].map(v => v / Math.hypot(0.45, 0.8, 0.4)), amb: [amb, amb, amb * 1.05], sun: [sn, sn, sn * 0.95], fog: [d0 * 0.9, d0 * 3.2], fogC: cielH, ciel: [cielH, cielT], hz: 0.42 });
     const cle = "def1", o = e3SolLarge(cle, FD), AR = g3Arene(cle); if (o) g3Mesh(o, M4.trs(0, 0, 0)); g3Mesh(AR.m, M4.trs(0, 0, 0));
@@ -30722,7 +30722,7 @@ function e3PkScene(C, Z, W, H, dpr) {
     draw(M, M && imagePk(M.e), moiW, 1.7, 0.3, A.moiX * 90 + (A.moiL > 0 ? Math.sin(A.moiL / 0.3 * Math.PI) * 16 : 0), A.moiFl, A.moiCache, Math.abs(Math.sin(t * 2)) * 1.3);
     if (Math.random() < 0.12) g3Part((Math.random() - 0.5) * 120, 1 + Math.random() * 5, (Math.random() - 0.5) * 50 - 10, 0, 3, 0, 2, 1.2, "#fff8d8");
     g3MajParts(dt); g3DessinerParts(RH);
-    const c = ctx; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = fr < 0.75; c.drawImage(G3.cv, 0, 0, W, H); c.restore();
+    const c = ctx; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = fr < (window.__p692off ? 0.75 : 0.999); c.drawImage(G3.cv, 0, 0, W, H); c.restore();
     return { adv: proj([advW[0], 2.4, advW[2]]), moi: proj([moiW[0], 2.4, moiW[2]]) };
   } catch (e) { if ((E3A.pkErr = (E3A.pkErr || 0) + 1) <= 3) console.warn("pk3d", e); return null; }
 }
@@ -32731,7 +32731,7 @@ e3PkScene = function (C, Z, W, H, dpr) {
     let pos = [tgt[0] + Math.sin(yaw) * Math.cos(pit) * d0, tgt[1] + Math.sin(pit) * d0, tgt[2] + Math.cos(yaw) * Math.cos(pit) * d0];
     const sk = (A.flash > 0 ? 1.6 : 0) + PK40.sh * 9; if (sk) pos = pos.map(v => v + (Math.random() - 0.5) * sk);
     const fovF = 2 * Math.atan(tf * H / Z.h), P = M4.persp(fovF, W / H, 2, 900), V = M4.look(pos, tgt), VP = M4.mul(M4.trs(Z.w / W - 1, 1 - Z.h / H, 0), M4.mul(P, V));
-    const px = Math.min(TR.px * 1.1, 330000), fr = Math.min(1, Math.sqrt(px / (W * H))), RW = Math.max(160, Math.round(W * fr)), RH = Math.max(160, Math.round(H * fr));
+    const px = Math.max(Math.min(TR.px * 1.1, 330000), p692Px(TR)), fr = Math.min(1, Math.sqrt(px / (W * H))), RW = Math.max(160, Math.round(W * fr)), RH = Math.max(160, Math.round(H * fr));
     const cielH = g3RGB(gym && kind === "azur" ? "#a8d8f8" : FD.ciel[0]), cielT = g3RGB(FD.ciel[1]), sn = FD.sun, amb = FD.amb;
     g3Debut(RW, RH, { VP, cam: pos, fov: fovF, L: [0.45, 0.8, 0.4].map(v => v / Math.hypot(0.45, 0.8, 0.4)), amb: [amb, amb, amb * 1.05], sun: [sn, sn, sn * 0.95], fog: [d0 * 0.9, d0 * 3.2], fogC: cielH, ciel: [cielH, cielT], hz: 0.42 });
     const cle = "def1", o = e3SolLarge(cle, FD); if (o) g3Mesh(o, M4.trs(0, 0, 0)); if (!gym) g3Mesh(g3Arene(cle).m, M4.trs(0, 0, 0));
@@ -32757,7 +32757,7 @@ e3PkScene = function (C, Z, W, H, dpr) {
     }
     if (Math.random() < (gym ? 0.05 : 0.12)) g3Part((Math.random() - 0.5) * 120, 1 + Math.random() * 5, (Math.random() - 0.5) * 50 - 10, 0, 3, 0, 2, 1.2, gym ? "#ffffff" : "#fff8d8");
     g3MajParts(dt); g3DessinerParts(RH);
-    const c = ctx; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = fr < 0.75; c.drawImage(G3.cv, 0, 0, W, H); c.restore();
+    const c = ctx; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = fr < (window.__p692off ? 0.75 : 0.999); c.drawImage(G3.cv, 0, 0, W, H); c.restore();
     return { adv: proj([advW[0], 2.4, advW[2]]), moi: proj([moiW[0], 2.4, moiW[2]]) };
   } catch (e) { if ((E3A.pkErr = (E3A.pkErr || 0) + 1) <= 3) console.warn("pk3d", e); return null; }
 };
@@ -34197,7 +34197,7 @@ function p92Besoin() {
     if (!m || typeof sceneMonde === "undefined" || jeu.scene !== sceneMonde || typeof perso === "undefined") r = true;
     else {
       const tx = Math.floor(perso.x / 16), ty = Math.floor(perso.y / 16), n0 = typeof niveauIci === "function" ? niveauIci(perso.x, perso.y) : 0, ca = Math.cos(E3.camA || 0), sa = Math.sin(E3.camA || 0);
-      for (let j = -1; j <= 8 && !r; j++) for (let i = -3; i <= 3 && !r; i++) {
+      for (let j = -2; j <= 13 && !r; j++) for (let i = -4; i <= 4 && !r; i++) {
         const rx = tx + Math.round(i * ca + j * sa), ry = ty + Math.round(-i * sa + j * ca);
         const d = m.decor(rx, ry); if (d && EST_ARBRE(d)) { r = true; break; }
         if ((i & 1) === 0 && j > 0 && (j & 1) === 0) { const x = rx * 16 + 8, y = ry * 16 + 8;
@@ -34212,7 +34212,7 @@ function p92Cut(on) {
   try {
     const gl = G3.gl, P = G3.P && G3.P.m; if (!gl || !P || !P.__42 || !P.u.uCut) return;
     gl.useProgram(P.p);
-    if (on && V42.cut && E3.hx != null && G3.env && G3.env.cam) { gl.uniform4f(P.u.uCut, E3.hx, (E3.hy || 0) + 7, E3.hz, window.__p69off ? 17 : 36); gl.uniform3fv(P.u.uCutC, G3.env.cam); }
+    if (on && V42.cut && E3.hx != null && G3.env && G3.env.cam) { gl.uniform4f(P.u.uCut, E3.hx, (E3.hy || 0) + 7, E3.hz, window.__p69off ? 17 : (P.__691 ? 34 : 36)); gl.uniform3fv(P.u.uCutC, G3.env.cam); }
     else gl.uniform4f(P.u.uCut, 0, 0, 0, 0);
   } catch (_) { }
 }
@@ -37839,7 +37839,7 @@ function p98RMDessiner(C, W, H, dpr) {
   const gl = G3.gl, U = g3Unit(), MD = n3Modeles(), K = e3RMMeshes(), B = p98RMGeo(), now = performance.now() / 1000;
   const dt = Math.min(0.05, Math.max(0.001, now - (C.tp || now))); C.tp = now;
   if (E3.tier < 0) E3.tier = e3Tier0(); if (window.__e3fixe != null) E3.tier = window.__e3fixe;
-  const TR = E3_TIERS[Math.max(0, E3.tier)]; let RW = Math.round(W / dpr), RH = Math.round(H / dpr); { const f = Math.sqrt(TR.px / (RW * RH)); if (f < 1) { RW = Math.round(RW * f); RH = Math.round(RH * f); } }
+  const TR = E3_TIERS[Math.max(0, E3.tier)]; const s692 = Math.max(1, p692S()); let RW = Math.round(W / dpr * s692), RH = Math.round(H / dpr * s692); RW = Math.min(RW, W); RH = Math.min(RH, H); { const f = Math.sqrt(p692Px(TR) / (RW * RH)); if (f < 1) { RW = Math.round(RW * f); RH = Math.round(RH * f); } }
   RW = Math.max(160, RW); RH = Math.max(120, RH);
   const asp = RW / RH, port = asp < 1, t = C.t, Hm = 321.6, Rm = 178.5;
   const ease = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
@@ -38668,7 +38668,7 @@ function p99Pal(F) {
 function p99D3(C, W, H, dpr, now, dtc) {
   const G = p99Geo(), U = g3Unit();
   if (E3.tier < 0) E3.tier = e3Tier0(); if (window.__e3fixe != null) E3.tier = window.__e3fixe;
-  const TR = E3_TIERS[Math.max(0, E3.tier)]; let RW = Math.round(W / dpr), RH = Math.round(H / dpr); { const f = Math.sqrt(TR.px / (RW * RH)); if (f < 1) { RW = Math.round(RW * f); RH = Math.round(RH * f); } }
+  const TR = E3_TIERS[Math.max(0, E3.tier)]; const s692 = Math.max(1, p692S()); let RW = Math.round(W / dpr * s692), RH = Math.round(H / dpr * s692); RW = Math.min(RW, W); RH = Math.min(RH, H); { const f = Math.sqrt(p692Px(TR) / (RW * RH)); if (f < 1) { RW = Math.round(RW * f); RH = Math.round(RH * f); } }
   RW = Math.max(160, RW); RH = Math.max(120, RH);
   const asp = RW / RH, cam = p99Cam(C, asp), V = M4.look(cam.eye, cam.tgt), Pm = M4.persp(cam.fov, asp, 4, 3000), VP = M4.mul(Pm, V);
   let L = [0.42, 0.82, 0.38]; { const l = Math.hypot(...L); L = L.map(v => v / l); }
@@ -38922,7 +38922,7 @@ function p99ShGeo() {
 function p99Shenron3D(C, W, H, dpr) {
   const U = g3Unit(), G = p99ShGeo(), now = p99Now(), dt = Math.min(0.05, Math.max(0.001, now - (C.tp || now))); C.tp = now;
   if (E3.tier < 0) E3.tier = e3Tier0(); if (window.__e3fixe != null) E3.tier = window.__e3fixe;
-  const TR = E3_TIERS[Math.max(0, E3.tier)]; let RW = Math.round(W / dpr), RH = Math.round(H / dpr); { const f = Math.sqrt(TR.px / (RW * RH)); if (f < 1) { RW = Math.round(RW * f); RH = Math.round(RH * f); } }
+  const TR = E3_TIERS[Math.max(0, E3.tier)]; const s692 = Math.max(1, p692S()); let RW = Math.round(W / dpr * s692), RH = Math.round(H / dpr * s692); RW = Math.min(RW, W); RH = Math.min(RH, H); { const f = Math.sqrt(p692Px(TR) / (RW * RH)); if (f < 1) { RW = Math.round(RW * f); RH = Math.round(RH * f); } }
   RW = Math.max(160, RW); RH = Math.max(120, RH);
   const t = C.t, asp = RW / RH, port = asp < 1;
   let k = Math.max(0, Math.min(1, (t - 2) / 2.4)); const part = C.voeu ? Math.max(0, (C.t - C.tV - 1.4) / 1.4) : 0; const env = C.voeu ? Math.max(0, C.t - C.tV - 2.2) : 0;
@@ -39060,7 +39060,7 @@ function p99CheminVille(J) {
 })();
 
 /* ===== v49 : APPLI (PWA) — version, mise à jour, installation ===== */
-const P100 = { V: "69.0", err: [], bip: null, nv: null, verif: 0, majEnCours: false };
+const P100 = { V: "69.2", err: [], bip: null, nv: null, verif: 0, majEnCours: false };
 function p100Err(w, e) { if (P100.err.length < 12) P100.err.push(w + ": " + (e && e.message || e)); }
 function p100Site() { return /^https?:$/.test(location.protocol); }
 function p100Cmp(a, b) { const A = String(a).split(".").map(Number), B = String(b).split(".").map(Number); for (let i = 0; i < Math.max(A.length, B.length); i++) { const d = (A[i] || 0) - (B[i] || 0); if (d) return d; } return 0; }
@@ -43382,7 +43382,7 @@ function p535RMDessiner(C, W, H, dpr) {
   const U = g3Unit(), MD = n3Modeles(), M = p535Geo(), B = p98RMGeo(), now = performance.now() / 1000;
   const dt = Math.min(0.05, Math.max(0.001, now - (C.tp || now))); C.tp = now;
   if (E3.tier < 0) E3.tier = e3Tier0(); if (window.__e3fixe != null) E3.tier = window.__e3fixe;
-  const TR = E3_TIERS[Math.max(0, E3.tier)]; let RW = Math.round(W / dpr), RH = Math.round(H / dpr); { const f = Math.sqrt(TR.px / (RW * RH)); if (f < 1) { RW = Math.round(RW * f); RH = Math.round(RH * f); } }
+  const TR = E3_TIERS[Math.max(0, E3.tier)]; const s692 = Math.max(1, p692S()); let RW = Math.round(W / dpr * s692), RH = Math.round(H / dpr * s692); RW = Math.min(RW, W); RH = Math.min(RH, H); { const f = Math.sqrt(p692Px(TR) / (RW * RH)); if (f < 1) { RW = Math.round(RW * f); RH = Math.round(RH * f); } }
   RW = Math.max(160, RW); RH = Math.max(120, RH);
   const asp = RW / RH, port = asp < 1, t = C.t, D = P535.D, { T1, T2, T3, T4 } = P535T, { R, R1, Hm, rb } = P535;
   const ease = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u), lerp = (a, b, u) => a + (b - a) * u, L3 = (a, b, u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)];
@@ -55628,8 +55628,8 @@ function p69Pointe(g, x, y, z, R, H, n, cB, cT, rot) {
 }
 function p69Sapin(g, tx, ty, x, z, h, r, dense, lod) {
   const s1 = p69H(tx * 2.9, ty * 1.3), s2 = p69H(tx * 0.7 + 3, ty * 5.1 + 1), kv = 0.86 + r * 0.26;
-  const Ht = P69.HH * (2.6 + s1 * 1.25) * (dense ? 1.04 : 1);   // 2,6 à 3,85 × Sangoku
-  const R = Ht * (dense ? 0.15 : 0.17) * (0.92 + s2 * 0.16);
+  const Ht = window.__p691off ? P69.HH * (2.6 + s1 * 1.25) * (dense ? 1.04 : 1) : (!lod && p692Clair(tx, ty) === 1 ? P69.HH * (1.1 + s1 * 0.2) : p691Ht(tx, ty, s1, dense));   // v69.1 : 1,95 à 3,0 × Sangoku
+  const R = Ht * (window.__p691off ? (dense ? 0.15 : 0.17) : p691Rk(tx, ty, dense)) * (0.92 + s2 * 0.16);
   P69.st.sapins++;
   if (lod) {
     p69Etage(g, x, h + Ht * 0.1, z, R * 1.05, R * 0.6, Ht * 0.5, 5, P69C.bas.map(v => v * kv), P69C.mid.map(v => v * kv), tx * 3 + ty, s2 * 3);
@@ -55639,19 +55639,19 @@ function p69Sapin(g, tx, ty, x, z, h, r, dense, lod) {
   const bois = P69C.bois.map(v => v * kv), boisC = P69C.boisC.map(v => v * kv);
   const tronc = Ht * 0.2;
   if (!dense) g.cyl(x, h - 0.5, z, 2.4, 1.4, tronc + 3, 5, bois, boisC);
-  const n = 5, y0 = h + (dense ? Ht * 0.07 : tronc * 0.72), span = Ht - (y0 - h), step = span * 0.66 / n;
+  const n = window.__p691off ? 5 : P691.n, y0 = h + (dense ? Ht * 0.07 : tronc * 0.72), span = Ht - (y0 - h), step = span * 0.66 / n;
   for (let k = 0; k < n; k++) {
     const u = k / (n - 1), yb = y0 + step * k, Rk = R * (1 - 0.66 * u);
     const cB = p69Mix(P69C.bas, P69C.mid, u * 0.8).map(v => v * kv), cT = p69Mix(P69C.mid, P69C.haut, u).map(v => v * kv);
-    if (k < n - 1) { const Rn = R * (1 - 0.66 * (k + 1) / (n - 1)); p69Etage(g, x, yb, z, Rk, Rn, step * 1.25, k < 2 ? 7 : 6, cB, cT, tx * 11 + ty * 7 + k * 3, s1 * 6 + k * 0.45); }
+    if (k < n - 1) { const Rn = R * (1 - 0.66 * (k + 1) / (n - 1)); p69Etage(g, x, yb, z, Rk, Rn, step * 1.25, k < 1 ? 7 : (k < 2 || window.__p691off ? 6 : 5), cB, cT, tx * 11 + ty * 7 + k * 3, s1 * 6 + k * 0.45); }
     else p69Pointe(g, x, yb, z, Rk * 1.15, Ht - (yb - h), 6, cT, P69C.pointe.map(v => v * kv), s1 * 6 + k * 0.45);
   }
 }
 function p69Feuillu(g, m, tx, ty, x, z, h, r, dense, grand, cm) {
   const v0 = g.v.length; P69.st.feuillus++;
   p68Arbre(g, m, tx, ty, x, z, h, r, dense, grand, cm);
-  const s = p69H(tx * 3.3 + 9, ty * 2.1 + 4), ky = P69.HH * (2.6 + s * 1.2) / 31;
-  p69Scale(g, v0, x, h, z, 1.35 + s * 0.2, ky);
+  const s = p69H(tx * 3.3 + 9, ty * 2.1 + 4), ky = (window.__p691off ? P69.HH * (2.6 + s * 1.2) : p691Ht(tx, ty, s, dense)) / 31;
+  p69Scale(g, v0, x, h, z, window.__p691off ? 1.35 + s * 0.2 : 1.12 + s * 0.15, ky);
 }
 /* monde 1 : greffe dans p620Arbre3D (arbres du décor + arbres qui tombent / jeunes arbres) */
 try {
@@ -55662,9 +55662,10 @@ try {
     try {
       const f = p69H(tx * 5.7 + 2, ty * 3.1 + 8), feuillu = dec !== DECOR.SAPIN && f < 0.18;
       const n0 = g.v.length;
+      const c692 = p692Clair(tx, ty); if (c692 === 2) { if (m && typeof P68 !== "undefined" && P68.props && P68.props.length) p68Props(g); return; }
       if (feuillu && m) p69Feuillu(g, m, tx, ty, x, z, h, r, dense, dec === DECOR.ARBRE2, cm);
       else { if (feuillu) { /* arbre tombé sans carte : sapin */ } p69Sapin(g, tx, ty, x, z, h, r, dense, false); }
-      if (v0 >= 0) e3Sway(g, v0, h, 90);
+      if (v0 >= 0) { e3Sway(g, v0, h, 90); p691Tag(g, n0); }
       if (m && typeof P68 !== "undefined" && P68.props && P68.props.length) p68Props(g);
       return;
     } catch (e) { p69Err("arbre", e); return p0.apply(this, arguments); }
@@ -55686,7 +55687,7 @@ try {
   const A = "      e3Sway(g, v0, h, 34);\n    } else if (dec === DECOR.ROCHER)";
   const Bl = "      if (lod) { g.cyl(cxm, h, czm, 9, 0, dec === DECOR.SAPIN ? 30 : 24, 4, cm, cl); continue; }";
   if (s.split(A).length === 2 && s.split(Bl).length === 2 && /^function e3Morceau\(/.test(s)) {
-    s = s.replace(A, "      e3Sway(g, v0, h, 34);\n      if (!window.__p69off && !E3.sc) { p69Scale(g, v0, cxm, h, czm, 1.3, 3.0 + p69H(tx * 1.9, ty * 2.7) * 1.2); P69.st.autres++; }\n    } else if (dec === DECOR.ROCHER)");
+    s = s.replace(A, "      e3Sway(g, v0, h, 34);\n      if (!window.__p69off && !E3.sc) { { const c692 = p692Clair(tx, ty); if (c692 === 2) g.v.length = v0; else { p69Scale(g, v0, cxm, h, czm, c692 ? 1.0 : 1.3, c692 ? 1.4 : 3.0 + p69H(tx * 1.9, ty * 2.7) * 1.2); p691Tag(g, v0); } } P69.st.autres++; }\n    } else if (dec === DECOR.ROCHER)");
     s = s.replace(Bl, "      if (lod) { const vL = g.v.length; g.cyl(cxm, h, czm, 9, 0, dec === DECOR.SAPIN ? 30 : 24, 4, cm, cl); if (!window.__p69off && !E3.sc) p69Scale(g, vL, cxm, h, czm, 1.3, 3.0 + p69H(tx * 1.9, ty * 2.7) * 1.2); continue; }");
     const nf = (0, eval)("(" + s + ")"); P69.autresFn = nf;
     const ew = e3Morceau;
@@ -55748,7 +55749,7 @@ function p69Sprite2D(dec, v) {
 /* 3b) insertion dans dessinerScene : faite par patch690b.py */
 function p69Items2D(items, o, e, visible, S) {
   if (window.__p69off || !jeu || jeu.scene !== sceneMonde || !jeu.monde) return;
-  const m = jeu.monde, T = CONFIG.TAILLE_MONDE, k = Math.max(1, e);
+  const m = jeu.monde, T = CONFIG.TAILLE_MONDE, k0 = Math.max(1, e);
   const tx0 = Math.max(0, Math.floor(o.x / S) - 3), tx1 = Math.min(T - 1, Math.floor((o.x + ecran.width / e) / S) + 3);
   const ty0 = Math.max(0, Math.floor(o.y / S) - 2), ty1 = Math.min(T - 1, Math.floor((o.y + ecran.height / e) / S) + 7);
   for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
@@ -55758,7 +55759,9 @@ function p69Items2D(items, o, e, visible, S) {
     const key = ty * T + tx; if (m.secousses && m.secousses.has && m.secousses.has(key)) continue;
     const bx = tx * S + 8, by = ty * S + 15; if (!visible(bx, by, 120)) continue;
     const v = Math.floor(p69H(tx * 1.7, ty * 2.3) * ((AV.monde || 1) === 1 ? 4 : 5) + ((AV.monde || 1) === 1 ? 0 : 0)) % 5;
+    const c692 = p692Clair(tx, ty); if (c692 === 2) continue;
     const spr = p69Sprite2D(dec, v);
+    const k = c692 === 1 ? Math.max(1, Math.round(k0 * 0.5)) : k0;
     items.push({ y: ty * S + (PROFONDEUR_DECOR[dec] || S), dessiner: () => {
       ctx.drawImage(spr, Math.round((bx - o.x) * e - spr.width * k / 2), Math.round((by - o.y) * e - (spr.height - 2) * k), Math.round(spr.width * k), Math.round(spr.height * k));
     } });
@@ -55772,7 +55775,7 @@ try {
   p67CamCol = function (eye, tgt, gy, dt, INT) {
     const r = c0.apply(this, arguments);
     try {
-      if (window.__p69off || E3.sc || !jeu || !jeu.monde || jeu.scene !== sceneMonde) return r;
+      if (window.__p69off || (P691.on && !window.__p691off) || E3.sc || !jeu || !jeu.monde || jeu.scene !== sceneMonde) return r;
       const m = jeu.monde, T = CONFIG.TAILLE_MONDE, dx = eye[0] - tgt[0], dy = eye[1] - tgt[1], dz = eye[2] - tgt[2];
       const dans = (px, py, pz) => {
         const tx0 = Math.floor(px / 16), tz0 = Math.floor(pz / 16);
@@ -55797,6 +55800,143 @@ try {
   };
   P69.camOK = true;
 } catch (e) { p69Err("cam", e); }
+
+
+/* ===================== v69.1 : sapins à taille jouable + caméra jamais bouchée par le feuillage =====================
+   Cause de la 69.0 : pas de double échelle ; la hauteur visée était 2,6 à 3,85 × Sangoku (+4 % en forêt dense) avec une couronne
+   de rayon 0,17 × hauteur (≈ 20 unités, 2,5 tuiles de large) : les couronnes voisines se fondaient en un mur, et avec la caméra
+   basse (≈ 200 unités derrière le héros) la caméra se retrouvait dans les branches. Le fondu 69.0 ne traitait qu'un cylindre
+   étroit près de la caméra (16 unités) et ne retirait jamais tout (95 % max, tramé).
+   69.1 :
+   - Monde 1 : sapins 2,0 à 2,4 × Sangoku près des chemins, 2,05 à 2,6 × en lisière (clairières, villages, départ), 2,3 à 3,0 × au cœur
+     de la forêt ; couronne 0,12 à 0,14 × hauteur ; 4 étages au lieu de 5 (≈ 30 % de triangles en moins par sapin).
+   - Les sommets des arbres sont marqués (couleur encodée) : le shader retire entièrement les arbres proches de la caméra
+     (sphère 60 → 95 unités) et ceux du couloir caméra → héros (rayon 42 → 34), feuillage compris. Reliefs/toits : fondu 69.0 inchangé.
+   - Si le shader ne compile pas : pas de marquage, rendu 69.0. */
+const P691 = { err: 0, on: false, tf: true, n: 4, cache: null, cm: null, chem: null, st: { chem: 0, bord: 0, coeur: 0 } };
+function p691Err(k, e) { if (P691.err++ < 6) console.warn("v69.1 " + k, (e && e.stack) || e); }
+function p691Zone(tx, ty) {
+  try {
+    const m = typeof jeu !== "undefined" && jeu && jeu.monde; if (!m) return 2;
+    if (P691.cm !== m) { P691.cm = m; P691.cache = new Map(); P691.chem = new Set(); try { for (const ch of (m.chemins || [])) if (ch.index) for (const k of ch.index.keys()) P691.chem.add(k); } catch (_) { } }
+    const key = tx * 8192 + ty; let z = P691.cache.get(key); if (z !== undefined) return z;
+    const T = CONFIG.TAILLE_MONDE; let open = 0, n = 0, chem = false;
+    for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { if (!i && !j) continue; const x = tx + i, y = ty + j; if (x < 0 || y < 0 || x >= T || y >= T) continue; n++;
+      let d = 0; try { d = m.decor(x, y); } catch (_) { } if (!EST_ARBRE(d)) open++;
+      if (Math.abs(i) <= 1 && Math.abs(j) <= 1 && P691.chem.has(y * T + x)) chem = true; }
+    z = chem ? 0 : (n && open / n >= 0.3 ? 1 : 2); P691.cache.set(key, z); return z;
+  } catch (e) { p691Err("zone", e); return 2; }
+}
+/* hauteur d'un arbre du monde 1 (en unités ; Sangoku ≈ 41,1) */
+function p691Ht(tx, ty, s, dense) {
+  const z = p691Zone(tx, ty), H = P69.HH;
+  if (z === 0) { P691.st.chem++; return H * (1.95 + s * 0.45); }
+  if (z === 1) { P691.st.bord++; return H * (2.05 + s * 0.55); }
+  P691.st.coeur++; return H * (2.3 + s * 0.7);
+}
+function p691Rk(tx, ty, dense) { const z = p691Zone(tx, ty); return z === 0 ? 0.12 : z === 1 ? 0.13 : (dense ? 0.125 : 0.14); }
+/* marquage « arbre » des sommets (lu par le shader 69.1) : balancés 8+q+r -> 12+q+r ; fixes c -> 16+c */
+function p691Tag(g, v0) {
+  if (!P691.tf || window.__p691off) return;
+  const v = g.v;
+  for (let i = v0 + 6; i < v.length; i += 9) { const c = v[i]; if (c >= 12) continue; v[i] = c > 4 ? c + 4 : 16 + Math.min(0.99, Math.max(0, c)); }
+}
+/* shaders 69.1 (dérivés de VS41 / VS42 / FS42) */
+const P691_DEC0 = "if (col.r > 4.0) { float u = col.r - 8.0; float q = floor(u); col.r = u - q; sw = (q + 1.0) * 0.25; }";
+const P691_DEC1 = "vT = 0.0; if (col.r > 4.0) { float u = col.r - 8.0; float q = floor(u); col.r = u - q; if (q > 7.5) { vT = 1.0; } else { if (q > 3.5) { vT = 1.0; q -= 4.0; } sw = (q + 1.0) * 0.25; } }";
+function p691VS(src) { if (src.indexOf(P691_DEC0) < 0) throw new Error("motif VS"); let s = src.replace("varying vec3 vC;", "varying float vT; varying float vSy; varying vec3 vC;").replace(P691_DEC0, P691_DEC1 + " vSy = 0.0;"); if (s.indexOf("vW = w.xyz;") >= 0) s = s.replace("vW = w.xyz;", "vW = w.xyz; vSy = gl_Position.y / max(gl_Position.w, 0.001);"); return s; }
+const P691_FS0 = " if (uCut.w > 0.0) { vec3 d = uCut.xyz - uCutC; float t = dot(vW - uCutC, d)/dot(d, d);";
+const P691_FS1 = " if (uCut.w > 0.0 && vT > 0.5) { vec3 d = uCut.xyz - uCutC; float t = dot(vW - uCutC, d)/dot(d, d); float k = 0.0;\n" +
+  "  if (t < 1.0) k = 1.0 - smoothstep(66.0, 86.0, length(vW - uCutC));\n" +
+  "  if (t > -0.1 && t < 1.02 && vW.y > uCut.y - 9.0) { float r = length(vW - (uCutC + d*t)), R = uCut.w*(1.25 - 0.25*clamp(t, 0.0, 1.0)); k = max(k, 1.0 - smoothstep(R*0.8, R, r)); }\n" +
+  "  { vec2 d2 = uCut.xz - uCutC.xz; vec2 q2 = vW.xz - uCutC.xz; float th = dot(q2, d2)/max(dot(d2, d2), 1.0); if (th > -0.4 && th < 0.75) { float lat = length(q2 - d2*th); float kf = 1.0 - smoothstep(0.5, 0.72, th); k = max(k, kf*(1.0 - smoothstep(44.0, 62.0, lat))); k = max(k, kf*(1.0 - smoothstep(-0.5, -0.15, vSy))); } }\n" +
+  "  if (k > 0.0) { if (k > 0.97 || !gl_FrontFacing) discard; float th = p92B2(gl_FragCoord.xy*0.5)*0.25 + p92B2(gl_FragCoord.xy); if (k > th) discard; } }\n" +
+  " else if (uCut.w > 0.0) { vec3 d = uCut.xyz - uCutC; float t = dot(vW - uCutC, d)/dot(d, d);";
+const P692_B2_0 = "float p92B2(vec2 a){ a = floor(a); return fract(a.x*0.5 + a.y*a.y*0.75); }", P692_B2_1 = "float p92B2(vec2 a){ return 0.75*fract(52.9829189*fract(dot(floor(a), vec2(0.06711056, 0.00583715)))); }";
+function p691FS(src) { if (src.indexOf(P691_FS0) < 0) throw new Error("motif FS"); let s = src.replace("varying vec3 vC;", "varying float vT; varying float vSy; varying vec3 vC;").replace(P691_FS0, P691_FS1); if (!window.__p692off) s = s.replace("if (t > 0.0 && t < 0.97 && vW.y > uCut.y - 3.0)", "if (t > 0.0 && t < 0.9 && vW.y > uCut.y - 3.0 && (vGx.z < 0.92 || vW.y > uCut.y + 10.0))"); if (!window.__p692off && s.indexOf(P692_B2_0) >= 0) s = s.replace(P692_B2_0, P692_B2_1); return s; }
+try {
+  const v41p0 = v41Prog;
+  v41Prog = function () {
+    const P = G3.P && G3.P.m; if (!P) return null; if (P.__41) return P;
+    if (window.__p691off || P691.err > 3 || !P691.tf) return v41p0.apply(this, arguments);
+    try {
+      const N = g3Prog(p691VS(VS42), p691FS(FS42)); N.__41 = 1; N.__42 = 1; N.__691 = 1; N.base = P;
+      const Bp = g3Prog(p691VS(VS41), G3_FS_MESH); Bp.__41 = 1; Bp.__691 = 1; Bp.base = P;
+      V42.pN = N; V42.pB = Bp; G3.P.m = N; P691.on = true; return N;
+    } catch (e) {
+      p691Err("shader", e && e.message); P691.tf = false; P691.on = false;
+      try { if (E3 && E3.ter) { for (const k of [...E3.ter.keys()]) e3Liberer(k); E3.pret = false; } } catch (_) { }
+      return v41p0.apply(this, arguments);
+    }
+  };
+} catch (e) { p691Err("prog", e); }
+
+/* caméra : la 69.0 rapprochait la caméra du héros dès qu'elle touchait un tronc (jusqu'à 0,2 × la distance : vue collée dans les branches).
+   En 69.1 les arbres proches de la caméra sont retirés par le shader : on garde la caméra à sa place (repli 69.0 si le shader 69.1 est absent). */
+
+/* ===================== v69.2 : image nette sur téléphone + zones dégagées =====================
+   Cause du « pixel » (69.1 et avant) : la 3D était rendue dans un tampon plafonné à 190 000 pixels sur téléphone (palier « moyen »),
+   quelle que soit la taille de l'écran : sur un écran 1080 × 2400 (×2,625) cela donnait ≈ 293 × 651 pixels, agrandis ×3,7 à l'écran,
+   sans anticrénelage (antialias:false) ; entre 0,75 et 1 l'agrandissement était même « au plus proche » (pixels inégaux).
+   La trame du fondu (motif ordonné) était calculée dans ce petit tampon : ses points devenaient de gros pavés visibles.
+   69.2 :
+   - budget de rendu = surface CSS × s², s = 1,5 pixel de rendu par pixel CSS au départ (plafonné à la densité réelle de l'écran),
+     résolution adaptative sans bouton : s descend (1,3 → 1,15 → 1,0 → 0,85 → 0,72) seulement si les images ralentissent vraiment
+     (moyenne > 20,5 ms pendant 2 s), remonte jusqu'à 1,75 si tout reste fluide ; jamais en dessous de l'ancien budget ; mode « basse » / éco inchangé.
+   - anticrénelage matériel (MSAA) demandé au contexte WebGL ; agrandissement toujours lissé.
+   - trame du fondu : bruit fin (gradient entrelacé) au lieu du motif ordonné, zones de transition plus courtes.
+   - zones dégagées : pas de grand arbre sur les cases libres devant les portes, panneaux et donneurs de quêtes (petit sapin si la case bloque). */
+const P692 = { pas: [1.75, 1.5, 1.3, 1.15, 1.0, 0.85, 0.72], i: 1, ema: 1 / 60, tP: 0, tChk: 0, mal: 0, bien: 0, bloque: 0, err: 0, n: 0, zm: null, zt: 0, Z: null, chg: [] };
+function p692Err(k, e) { if (P692.err++ < 6) console.warn("v69.2 " + k, (e && e.stack) || e); }
+try { const s = JSON.parse(localStorage.getItem("sangoku.nette692") || "null"); if (s && typeof s.i === "number") P692.i = Math.max(0, Math.min(P692.pas.length - 1, s.i | 0)); } catch (_) { }
+function p692S() {
+  if (window.__p692off || (typeof PARAMS !== "undefined" && (PARAMS.qualite === "basse" || PARAMS.eco))) return 0;
+  const d = window.devicePixelRatio || 1, s = (typeof PARAMS !== "undefined" && PARAMS.resDyn === false) ? 1.5 : P692.pas[P692.i];
+  return Math.min(d, s);
+}
+/* pixels de rendu 3D autorisés (jamais moins que l'ancien palier) */
+function p692Px(TR) { try { const s = p692S(); if (!s) return TR.px; return Math.max(TR.px, Math.round((innerWidth || 360) * (innerHeight || 640) * s * s)); } catch (e) { p692Err("px", e); return TR.px; } }
+/* résolution adaptative : mesurée sur l'intervalle réel entre deux rendus 3D */
+function p692Mesure() {
+  const now = performance.now() / 1000, raw = now - (P692.tP || now); P692.tP = now;
+  if (raw <= 0 || raw > 0.25 || (typeof document !== "undefined" && document.hidden)) return;
+  P692.ema += (raw - P692.ema) * 0.06; P692.n++;
+  if (now - P692.tChk < 1) return; P692.tChk = now;
+  if (typeof PARAMS !== "undefined" && PARAMS.resDyn === false) return;
+  if (!p692S()) { P692.mal = 0; P692.bien = 0; return; }
+  if (P692.bloque > 0) P692.bloque--;
+  if (P692.ema > 0.0205) { P692.bien = 0; if (++P692.mal >= 2 && P692.i < P692.pas.length - 1) { P692.i++; P692.mal = 0; P692.bloque = 12; P692.ema = 1 / 60; p692Sauve("baisse"); } }
+  else if (P692.ema < 0.0176) { P692.mal = 0; if (++P692.bien >= 6 && P692.bloque <= 0 && P692.i > 0) { P692.i--; P692.bien = 0; p692Sauve("hausse"); } }
+  else { P692.mal = 0; P692.bien = 0; }
+}
+function p692Sauve(k) { P692.chg.push(k + ":" + P692.pas[P692.i]); if (P692.chg.length > 20) P692.chg.shift(); try { localStorage.setItem("sangoku.nette692", JSON.stringify({ i: P692.i })); } catch (_) { } }
+try { const r0 = e3Rendu; e3Rendu = function () { try { p692Mesure(); } catch (e) { p692Err("mesure", e); } return r0.apply(this, arguments); }; } catch (e) { p692Err("rendu", e); }
+/* zones dégagées : 0 = rien, 1 = zone mais case bloquante (petit sapin), 2 = zone et case libre (pas d'arbre) */
+function p692Zones() {
+  const m = typeof jeu !== "undefined" && jeu && jeu.monde; if (!m) return null;
+  const now = performance.now();
+  if (P692.zm === m && P692.Z && now - P692.zt < 15000) return P692.Z;
+  const Z = new Set(), add = (x, y, rx, y0, y1) => { if (!isFinite(x) || !isFinite(y)) return; const tx = Math.floor(x / 16), ty = Math.floor(y / 16); for (let j = y0; j <= y1; j++) for (let i = -rx; i <= rx; i++) Z.add((ty + j) * 8192 + tx + i); };
+  const w = AV.monde || 1;
+  try { if (w === 1 && typeof lxPositions === "function") { const K = lxPositions().kame; if (K) add(K.x - 3, K.y, 1, -1, 2); } } catch (_) { }
+  try { if (typeof V56_H1 !== "undefined" && V56_H1.maisons) for (const M of V56_H1.maisons) add(M.x, M.y, 1, -1, 2); } catch (_) { }
+  try { if (w === 1 && typeof p96Batiments === "function") for (const b of p96Batiments()) add(b.x, b.y, 1, -1, 2); } catch (_) { }
+  try { for (const l of (m.lieux || [])) { const x = l.porteX != null ? l.porteX : (l.x0 + l.x1) / 2; add(x, l.y1, 1, -1, 2); } } catch (_) { }
+  try { if (typeof panneaux === "function") for (const S of panneaux()) add(S.x, S.y, 1, -1, 1); } catch (_) { }
+  try { for (const G of (AV.donneurs || [])) add(G.x, G.y, 1, -1, 1); } catch (_) { }
+  try { if (w === 3 && typeof PK_BAT !== "undefined") for (const B of PK_BAT) add(B.x, B.y, 1, -1, 2); } catch (_) { }
+  try { if (w === 4 && typeof KN_BAT !== "undefined") for (const B of KN_BAT) add(B.x, B.y, 1, -1, 2); } catch (_) { }
+  try { if (w === 5 && typeof BR_BAT !== "undefined") for (const B of BR_BAT) add(B.x, B.y, 1, -1, 2); } catch (_) { }
+  P692.zm = m; P692.Z = Z; P692.zt = now; return Z;
+}
+function p692Clair(tx, ty) {
+  if (window.__p692off) return 0;
+  try { const Z = p692Zones(); if (!Z || !Z.has(ty * 8192 + tx)) return 0; const x = tx * 16 + 8, y = ty * 16 + 8; return (typeof perso !== "undefined" && perso.libre && perso.libre(x, y)) ? 2 : 1; }
+  catch (e) { p692Err("clair", e); return 0; }
+}
+
+/* p692 plancher : la qualité Auto (passage en « basse ») n'intervient qu'après que la résolution adaptative 69.2 a atteint son plus bas palier */
+try { if (typeof flPlancher === "function") { const fp0 = flPlancher; flPlancher = function () { try { if (p692S() && P692.i < P692.pas.length - 1) return false; } catch (_) { } return fp0.apply(this, arguments); }; } } catch (e) { p692Err("plancher", e); }
 
 </script>
 </body>

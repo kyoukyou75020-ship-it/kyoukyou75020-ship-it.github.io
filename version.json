@@ -1,7 +1,7 @@
 {
- "v": "69.0",
- "date": "2026-12-15 10:01",
+ "v": "69.2",
+ "date": "2026-12-15 19:56",
  "test": true,
  "publie": true,
- "notes": "Version de test 69.0 publiée (testée dans Node uniquement : ni navigateur, ni téléphone) : arbres agrandis (environ 2,6 à 3,9 fois la hauteur de Sangoku), majorité de beaux sapins dans la Terre de Sangoku, arbres agrandis dans les autres mondes, fondu élargi des arbres entre la caméra et le héros, caméra empêchée de finir dans un tronc, petits animaux un peu agrandis, grands sapins en mode 2D. Contient la 68.0. Sauvegardes compatibles."
+ "notes": "Version de test 69.2 publiée (testée dans Node uniquement : ni navigateur, ni téléphone) : image 3D bien plus nette sur téléphone (rendu d'environ 1,5 pixel par pixel d'écran au lieu de 0,27, anticrénelage, agrandissement lissé, fondu sans gros points), résolution adaptative sans bouton (baisse seulement si le jeu ralentit vraiment), sapins du bas de l'écran estompés en vue de dessus, abords des portes, panneaux et donneurs de quêtes dégagés (plus de sapin devant la Kame House), le héros et le sol ne sont plus tramés. Contient la 69.1. Sauvegardes compatibles."
 }
