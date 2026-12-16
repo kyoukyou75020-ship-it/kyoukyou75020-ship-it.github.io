@@ -19361,12 +19361,12 @@ void main(){ vec3 c = vC;
    float s = shAt(p, b)*0.28 + shAt(p + vec3(t, 0.0, 0.0), b)*0.18 + shAt(p - vec3(t, 0.0, 0.0), b)*0.18 + shAt(p + vec3(0.0, t, 0.0), b)*0.18 + shAt(p - vec3(0.0, t, 0.0), b)*0.18;
    s = mix(1.0, s, 1.0 - smoothstep(0.36, 0.5, e)); float k = 1.0 - s; c = c*(1.0 - 0.3*k) - vS*k*0.7; } }
  
- c = floor(c*24.0+0.5)/24.0; gl_FragColor = vec4(mix(c, uFogC, vF*vF), uA); }`;
+ gl_FragColor = vec4(mix(c, uFogC, vF*vF), uA); }`;
 const G3_VS_PT = `attribute vec3 aP; attribute vec4 aC; attribute float aS; uniform mat4 uVP; uniform float uPx; varying vec4 vC;
 void main(){ gl_Position = uVP*vec4(aP,1.0); gl_PointSize = clamp(aS*uPx/gl_Position.w, 1.0, 20.0); vC = aC; }`;
 const G3_FS_PT = `varying vec4 vC; void main(){ gl_FragColor = vC; }`;
 const G3_VS_CIEL = `attribute vec2 aP; varying float vY; void main(){ vY = aP.y*0.5+0.5; gl_Position = vec4(aP,0.999,1.0); }`;
-const G3_FS_CIEL = `uniform vec3 uH; uniform vec3 uT; uniform float uHz; varying float vY; void main(){ float k = smoothstep(uHz-0.05, 1.0, vY); vec3 c = mix(uH, uT, k); gl_FragColor = vec4(floor(c*20.0+0.5)/20.0,1.0); }`;
+const G3_FS_CIEL = `uniform vec3 uH; uniform vec3 uT; uniform float uHz; varying float vY; void main(){ float k = smoothstep(uHz-0.05, 1.0, vY); vec3 c = mix(uH, uT, k); gl_FragColor = vec4(c,1.0); }`;
 const G3_VS_EAU = `attribute vec3 aP; uniform mat4 uVP; uniform vec2 uOff; uniform float uT; uniform float uAmp; uniform vec3 uCam; uniform vec2 uFog; uniform float uY;
 varying vec3 vW; varying vec3 vN; varying float vS; varying float vH; varying float vF;
 void main(){ vec2 p = aP.xz + uOff; float s = aP.y; float A = uAmp*(1.0 - s*0.75);
@@ -29733,8 +29733,8 @@ function e3Morceau(cx, cy, lod) {
     const base = e3CoulSol(m, tx, ty, l, T), hv = p40H(tx, ty), k = 0.95 + hv * 0.1;
     const c1 = e3Sombre(base, k), c2 = e3Sombre(base, k * (0.96 + p40H(ty, tx) * 0.07));
     const A = [X0, e3Vy(X0, Z0, l), Z0], B = [X1, e3Vy(X1, Z0, l), Z0], C = [X1, e3Vy(X1, Z1, l), Z1], D = [X0, e3Vy(X0, Z1, l), Z1];
-    if (SOFT && l === NIV.HERBE) {
-      const kk = k, cA = e3Sombre(coin(i, j, base), kk), cB = e3Sombre(coin(i + 1, j, base), kk), cC = e3Sombre(coin(i + 1, j + 1, base), kk), cD = e3Sombre(coin(i, j + 1, base), kk);
+    if (SOFT && (l === NIV.HERBE || (typeof p695SoftNiv === "function" && p695SoftNiv(l)))) {
+      const kk = typeof p695SoftNiv === "function" && p695SoftNiv(l) ? 1 + (k - 1) * 0.35 : k, cA = e3Sombre(coin(i, j, base), kk), cB = e3Sombre(coin(i + 1, j, base), kk), cC = e3Sombre(coin(i + 1, j + 1, base), kk), cD = e3Sombre(coin(i, j + 1, base), kk);
       const tv = (P, Q, R, cp, cq, cr) => { const ux = Q[0] - P[0], uy = Q[1] - P[1], uz = Q[2] - P[2], vx = R[0] - P[0], vy = R[1] - P[1], vz = R[2] - P[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const ln = Math.hypot(nx, ny, nz) || 1; nx /= ln; ny /= ln; nz /= ln; if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; } for (const [p, c] of [[P, cp], [Q, cq], [R, cr]]) g.v.push(p[0], p[1], p[2], nx, ny, nz, c[0], c[1], c[2]); };
       if ((tx + ty) & 1) { tv(A, B, C, cA, cB, cC); tv(A, C, D, cA, cC, cD); } else { tv(A, B, D, cA, cB, cD); tv(B, C, D, cB, cC, cD); }
     } else if ((tx + ty) & 1) { e3T(g, A, B, C, c1); e3T(g, A, C, D, c2); } else { e3T(g, A, B, D, c1); e3T(g, B, C, D, c2); }
@@ -29780,7 +29780,7 @@ function e3Terrain(fx, fy, force) {
   need.sort((a, b) => a[2] - b[2]);
   const t0 = performance.now(), lim = force ? 40 : 3, cv = jeu.monde.coupes ? jeu.monde.coupes.size : 0; let c = 0;
   for (const [i, j, d] of need) {
-    const k = i + "," + j, lod = d > TR.lod ? 1 : 0, C = E3.ter.get(k);
+    const k = i + "," + j, C = E3.ter.get(k), lod = typeof p693Lod === "function" ? p693Lod(i, j, P, TR, C, d) : (d > TR.lod ? 1 : 0);
     if (C && C.lod === lod && C.cv === cv) { C.t = t0; continue; }
     if (c >= lim || (!force && performance.now() - t0 > 5)) continue;
     if (C) e3Liberer(k); E3.ter.set(k, e3Morceau(i, j, lod)); c++;
@@ -30039,7 +30039,7 @@ function e3Rendu() {
   const gl = G3.gl, U = g3Unit(), MD = n3Modeles(), now = performance.now() / 1000, raw = now - (E3.tPrec || now);
   const dt = Math.min(0.05, Math.max(0.001, raw)); E3.tPrec = now;
   if (E3.tier < 0) E3.tier = e3Tier0();
-  if (raw < 0.3) E3.ema += (raw - E3.ema) * 0.06;
+  if (raw < 0.3) E3.ema += ((typeof p693Brut === "function" ? p693Brut(raw, now) : raw) - E3.ema) * 0.06;
   if (!window.__e3fixe && now - E3.tTier > 2) {
     E3.tTier = now; const mx = e3Tier0() >= 2 ? 2 : 1;
     if (E3.ema > 0.032 && E3.tier > 0) { E3.tier--; E3.tBas = 0; E3.calme = 0; for (const k of [...E3.ter.keys()]) e3Liberer(k); }
@@ -30053,10 +30053,10 @@ function e3Rendu() {
   const Hr = E3.hero, CN = E3.cn = e3CineOK(AV.cine) ? AV.cine : null, px = CN ? camera.x : perso.x, pz = CN ? camera.y : perso.y;
   if (!E3.pret || Math.hypot(px - E3.cx, pz - E3.cz) > 400) { E3.cx = px; E3.cz = pz; }
   const k = 1 - Math.exp(-dt * 11); E3.cx += (px - E3.cx) * k; E3.cz += (pz - E3.cz) * k;
-  const zk = CONFIG.ZOOMS[camera.iZoom] / CONFIG.ZOOMS[CONFIG.ZOOM_DEFAUT], cD = (jeu.scene && jeu.scene.camD) || 1, D = (CN || typeof p104Zk !== "function" ? 1 : 1 / p104Zk()) * Math.max(80, Math.min(340 * cD, (E3.sc && !(jeu.scene && jeu.scene.ile) ? (port ? 300 : 230) : port ? 250 : 200) * cD / Math.pow(zk, 0.9)));
-  const INT = E3.sc && !(jeu.scene && jeu.scene.ile), pitch = INT ? (port ? 1.0 : 0.9) : port ? 1.02 : 0.95, fov = INT ? (port ? 1.04 : 0.86) : port ? 0.98 : 0.8;
-  if (INT && jeu.scene && jeu.scene.largeur) { const Sc = jeu.scene, Dv = Math.max(80, Math.min(340, (port ? 300 : 230) / Math.pow(zk, 0.9))), hwv = Dv * Math.tan(fov / 2) * asp * 0.92, lw = Sc.largeur, lh = Sc.hauteur, kCl = typeof p67EstPetitInt === "function" && !p67EstPetitInt() ? 1 - (E3.camSLow || 0) : 1;
-    const txCl = lw <= hwv * 2 ? lw / 2 : Math.max(hwv, Math.min(lw - hwv, E3.cx)), tzCl = Math.max(Math.min(lh / 2, port ? 130 : 110), Math.min(lh - (port ? 118 : 70), E3.cz));
+  const zk = CONFIG.ZOOMS[camera.iZoom] / CONFIG.ZOOMS[CONFIG.ZOOM_DEFAUT], cD = (jeu.scene && jeu.scene.camD) || 1, D = (CN || typeof p695KD !== "function" ? 1 : p695KD(port)) * (CN || typeof p104Zk !== "function" ? 1 : 1 / p104Zk()) * Math.max(80, Math.min(340 * cD, (E3.sc && !(jeu.scene && jeu.scene.ile) ? (port ? 300 : 230) : port ? 250 : 200) * cD / Math.pow(zk, 0.9)));
+  const INT = E3.sc && !(jeu.scene && jeu.scene.ile), pitch = INT ? (port ? 1.0 : 0.9) : port ? 1.02 : 0.95, fov = (INT ? (port ? 1.04 : 0.86) : port ? 0.98 : 0.8) * (CN || typeof p695KF !== "function" ? 1 : p695KF(INT, port));
+  if (INT && jeu.scene && jeu.scene.largeur) { const Sc = jeu.scene, Dv = (typeof p695KD === "function" ? p695KD(port) : 1) * Math.max(80, Math.min(340, (port ? 300 : 230) / Math.pow(zk, 0.9))), hwv = Dv * Math.tan(fov / 2) * asp * 0.92, lw = Sc.largeur, lh = Sc.hauteur, kCl = typeof p67EstPetitInt === "function" && !p67EstPetitInt() ? 1 - (E3.camSLow || 0) : 1;
+    const txCl = lw <= hwv * 2 ? lw / 2 : Math.max(hwv, Math.min(lw - hwv, E3.cx)), tzCl = Math.max(Math.min(lh / 2, port ? 130 : 110), Math.min(lh - (port ? 118 : 70) * (typeof p695Bord === "function" ? p695Bord(port, lh) : 1), E3.cz));
     E3.cx += (txCl - E3.cx) * kCl; E3.cz += (tzCl - E3.cz) * kCl; }
   const gy = e3Sol(E3.cx, E3.cz);
   E3.shake = Math.max(0, E3.shake - dt * 1.8); const sh = E3.shake * 7 * (jeu.tremble ? 1 : 1);
@@ -30064,6 +30064,7 @@ function e3Rendu() {
   if (!CN && typeof p67CamPos === "function") p67CamPos(eye, tgt, D, pitch, port, INT, gy, dt);
   if (typeof v52CamApp === "function") v52CamApp(eye, tgt, CN);
   if (!CN && typeof p67CamCol === "function") p67CamCol(eye, tgt, gy, dt, INT);
+  if (typeof p693Cam === "function") p693Cam(eye, tgt, gy, fov, asp, CN, dt);
   const V = M4.look(eye, tgt), Pm = M4.persp(fov, asp, 3.5, 2600), VP = M4.mul(Pm, V); E3.VP = VP; E3.eye = eye;
   const p67F = typeof p670Vue === "function" ? p670Vue(D, TR.R, eye, fov, tgt, CN) : { dFog: D, rFog: TR.R, fwdOff: 40, capX: px, capZ: pz, hz: 0.5, isInt: !!(E3.sc && !(jeu.scene && jeu.scene.ile)), fwdX: -Math.sin(E3.camA || 0), fwdZ: -Math.cos(E3.camA || 0) };
   const A = n3Ambiance(); e3Teinte(A); A.fog = [p67F.dFog + p67F.rFog * 0.4, p67F.dFog + p67F.rFog * 0.98]; if (A.pl) A.fog = [p67F.dFog + p67F.rFog * 0.15, p67F.dFog + p67F.rFog * 0.7]; try { if (typeof p660Amb === "function") p660Amb(A, p67F.dFog, p67F.rFog); } catch (_) { } E3.A = A;
@@ -30113,7 +30114,7 @@ function e3Rendu() {
     if (Math.hypot(b.x - p67F.capX, b.y - p67F.capZ) > TR.R * 0.95) continue;
     const by3 = (E3.sc ? 0 : e3Sol(b.x, b.y)) + (b.lift || 0) + 18;
     const br3 = Math.max(55, (b.im.width || 40) * (b.s || 1) * 0.85, (b.im.height || 40) * (b.sy || 1) * 0.85);
-    if (!e3Vu(Pl, b.x, by3, b.y, br3)) continue;
+    if (!e3Vu(Pl, b.x, by3, b.y, br3)) { if (SH3.on && typeof p693OmbreHors === "function") p693OmbreHors(b, ILs); continue; }
     if (b.im.e3h) { const g1 = e3Sol(b.x, b.y - 1); if (TR.ombre && !shDone) g3Mesh(U.ombre, M4.trs(b.x + 2, g1 + 0.5, b.y + 1, 0, 0, 0, 8, 1, 5.5), { a: 0.34, tint: [0, 0.02, 0.05, 1] }); if (e3Humain(b, dt, now)) { nb++; continue; } }
     const v = e3Vox(b.im); if (!v) continue;
     const g0 = e3Sol(b.x, b.y - 2); nb++;
@@ -30687,7 +30688,7 @@ function e3SceneMesh(sc) {
     if (mur) w.box(x + C / 2, 0, y + C / 2, C, 26, C, col);
     else g.q([x, 0, y + C], [x + C, 0, y + C], [x + C, 0, y], [x, 0, y], [0, 1, 0], v52Herbe(col));
   }
-  g.q([-1800, -1, H + 1800], [W + 1800, -1, H + 1800], [W + 1800, -1, -1800], [-1800, -1, -1800], [0, 1, 0], [0.2, 0.3, 0.16]);
+  { const SG = 96; for (let gz = -1800; gz < H + 1800; gz += SG) for (let gx = -1800; gx < W + 1800; gx += SG) { const gx1 = Math.min(gx + SG, W + 1800), gz1 = Math.min(gz + SG, H + 1800); g.q([gx, -1, gz1], [gx1, -1, gz1], [gx1, -1, gz], [gx, -1, gz], [0, 1, 0], [0.2, 0.3, 0.16]); } } // 69.5 : sol exterieur decoupe
   return (sc.__m3 = { g: g.build(), w: w.build() });
 }
 
@@ -38755,7 +38756,7 @@ function p99Overlay(C, W, H, dpr, VP, now) {
       ctx.fillStyle = "#fff"; ctx.beginPath(); for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283 + f.x, R = k & 1 ? r * 0.35 : r * 1.9; ctx.lineTo(s[0] + Math.cos(a) * R, s[1] + Math.sin(a) * R); } ctx.closePath(); ctx.fill(); ctx.globalCompositeOperation = "source-over"; }
     else if (f.k === "anneau") { const s = P(f.x, 1, f.z), R = f.r * (0.15 + Math.sqrt(u) * 0.85), sx = P(f.x + R, 1, f.z), sz = P(f.x, 1, f.z + R); if (!s || !sx || !sz) continue; const rx = Math.abs(sx[0] - s[0]), ry = Math.max(4, Math.abs(sz[1] - s[1]));
       ctx.globalAlpha = (1 - u) * 0.95; ctx.strokeStyle = "#fff"; ctx.lineWidth = Math.max(1.5, 3.2 * dpr * (1 - u)); ctx.beginPath(); ctx.ellipse(s[0], s[1], rx, ry, 0, 0, 6.29); ctx.stroke(); ctx.globalAlpha = 1; }
-    else if (f.k === "txt") { const s = P(f.x, f.y + u * 14, f.z); if (!s) continue; ctx.globalAlpha = Math.min(1, (1 - u) * 2); const fs = Math.round(15 * dpr); ctx.font = `900 ${fs}px system-ui,sans-serif`; ctx.textAlign = "center"; ctx.lineWidth = fs * 0.22; ctx.strokeStyle = "#000a"; ctx.strokeText(f.s, s[0], s[1]); ctx.fillStyle = f.col; ctx.fillText(f.s, s[0], s[1]); }
+    else if (f.k === "txt") { const s = P(f.x, f.y + u * 14, f.z); if (!s) continue; ctx.globalAlpha = Math.min(1, (1 - u) * 2); const fs = Math.round(15 * dpr * (f.pop ? 1 + Math.max(0, 0.55 - u * 2) : 1)); ctx.font = `900 ${fs}px system-ui,sans-serif`; ctx.textAlign = "center"; ctx.lineWidth = fs * 0.22; ctx.strokeStyle = "#000a"; ctx.strokeText(f.s, s[0], s[1]); ctx.fillStyle = f.col; ctx.fillText(f.s, s[0], s[1]); }
   }
   ctx.globalAlpha = 1;
   // noms au-dessus des têtes + texte de technique
@@ -39060,7 +39061,7 @@ function p99CheminVille(J) {
 })();
 
 /* ===== v49 : APPLI (PWA) — version, mise à jour, installation ===== */
-const P100 = { V: "69.2", err: [], bip: null, nv: null, verif: 0, majEnCours: false };
+const P100 = { V: "69.7", err: [], bip: null, nv: null, verif: 0, majEnCours: false };
 function p100Err(w, e) { if (P100.err.length < 12) P100.err.push(w + ": " + (e && e.message || e)); }
 function p100Site() { return /^https?:$/.test(location.protocol); }
 function p100Cmp(a, b) { const A = String(a).split(".").map(Number), B = String(b).split(".").map(Number); for (let i = 0; i < Math.max(A.length, B.length); i++) { const d = (A[i] || 0) - (B[i] || 0); if (d) return d; } return 0; }
@@ -40570,7 +40571,7 @@ if (typeof messageRM === "function") messageRM = function (txt) { p105Aide(txt, 
 function p105Suivi(x, y, s, txt) {
   try {
     const dpr = DPR(), land = estPaysage(), p = Math.max(2, Math.round((land ? 1.45 : 1.1) * dpr)), maxW = Math.min(ecran.width * (land ? 0.27 : 0.56), 300 * dpr);   // v52.3 : plus discret en portrait
-    const coupe = (t, pp, col) => { const mots = String(t).split(/\s+/), L = []; let c = ""; for (const m of mots) { const e = c ? c + " " + m : m; if (c && imageTexte(e, col, "#140a0c").width * pp > maxW) { L.push(c); c = m; } else c = e; } if (c) L.push(c); const n = land ? 2 : 3; if (L.length > n) { L.length = n; L[n - 1] += "..."; } return L; };
+    const coupe = (t, pp, col) => { const mots = String(t).split(/\s+/), L = []; let c = ""; for (const m of mots) { const e = c ? c + " " + m : m; if (c && imageTexte(e, col, "#140a0c").width * pp > maxW) { L.push(c); c = m; } else c = e; } if (c) L.push(c); const n = 3; if (L.length > n) { L.length = n; L[n - 1] += "..."; } return L; };
     const L = coupe(String(txt).toUpperCase(), p, "#fff4d8");
     const h = P105.hint && P105.hint.fin > performance.now() ? P105.hint.txt : null, ph = Math.max(2, p - 1), LH = h ? coupe(h.toUpperCase(), ph, "#bff0c0").slice(0, land ? 1 : 2) : [];
     const ims = L.map(l => [imageTexte(l, "#fff4d8", "#140a0c"), p]), imh = LH.map(l => [imageTexte(l, "#c8f0b0", "#140a0c"), ph]);
@@ -43353,7 +43354,7 @@ void main(){ float dir = vC.z, a = vC.y, s, e;
  float fr = pow(1.0 - abs(normalize(uCam - vW).y), 3.0); c = mix(c, vec3(0.7, 0.85, 0.95), fr*0.35);
  float foam = clamp(max(st*0.8, e) + 0.25*sin(s*6.0 + a*4.0)*e, 0.0, 1.0);
  c = mix(c, vec3(0.94, 0.98, 1.0), foam); c *= uK;
- c = floor(c*24.0+0.5)/24.0; gl_FragColor = vec4(mix(c, uFogC, vF*vF), 1.0); }`;
+ gl_FragColor = vec4(mix(c, uFogC, vF*vF), 1.0); }`;
 const P535_I = M4.trs(0, 0, 0);
 function p535Flux(me, t, K, Mm) {
   const gl = G3.gl, E = G3.env;
@@ -48404,11 +48405,11 @@ try {
         const t0 = performance.now(), cv = jeu.monde.coupes ? jeu.monde.coupes.size : 0, B = 3;
         // morceau en cours : toujours valable ? (même monde, même coupes, même LOD voulu)
         const J = V57.job;
-        if (J && (J.m !== jeu.monde || J.cv !== cv || !need.some(([i, j, d]) => i + "," + j === J.k && (d > TR.lod ? 1 : 0) === J.lod))) { V57.job = null; V57.st.abandons++; }
+        if (J && (J.m !== jeu.monde || J.cv !== cv || !need.some(([i, j, d]) => i + "," + j === J.k && (typeof p693Lod === "function" ? p693Lod(i, j, P, TR, E3.ter.get(i + "," + j), d) : (d > TR.lod ? 1 : 0)) === J.lod))) { V57.job = null; V57.st.abandons++; }
         let reste = B, fait = 0;
         for (let pass = 0; pass < 2; pass++) {   // 1er passage : trous ; 2e : changements de LOD
           for (const [i, j, d] of need) {
-            const k = i + "," + j, lod = d > TR.lod ? 1 : 0, C = E3.ter.get(k);
+            const k = i + "," + j, C = E3.ter.get(k), lod = typeof p693Lod === "function" ? p693Lod(i, j, P, TR, C, d) : (d > TR.lod ? 1 : 0);
             if (C && C.lod === lod && C.cv === cv) { C.t = t0; continue; }
             if (pass === 0 && C) continue;
             if (V57.job && V57.job.k !== k) continue;
@@ -55937,6 +55938,1208 @@ function p692Clair(tx, ty) {
 
 /* p692 plancher : la qualité Auto (passage en « basse ») n'intervient qu'après que la résolution adaptative 69.2 a atteint son plus bas palier */
 try { if (typeof flPlancher === "function") { const fp0 = flPlancher; flPlancher = function () { try { if (p692S() && P692.i < P692.pas.length - 1) return false; } catch (_) { } return fp0.apply(this, arguments); }; } } catch (e) { p692Err("plancher", e); }
+
+
+
+/* ===================== v69.3 : caméra jamais sous la carte + image stable quand la caméra bouge + décor =====================
+   Causes trouvées (69.2, tests Node) :
+   - Caméra sous la carte : dans les grandes scènes (villes, Néo-Cité, Capsule Métropole, îles de Luffy, monde Pokémon) le sol est à y = 0
+     mais aucune limite n'existait (la collision sol ne servait qu'à la carte ouverte). Vue basse (pitch -0,16) + zoom arrière :
+     œil jusqu'à 28-33 unités SOUS le sol. Sur la carte ouverte : œil toujours au-dessus, mais le plan proche n'était pas vérifié.
+   - Image laide en mouvement : (1) résolution adaptative 69.2 sur moyenne glissante : les pics (morceaux de terrain construits
+     pendant la rotation) la faisaient baisser ; (2) LOD des morceaux calculé depuis un point devant la caméra : en tournant,
+     les morceaux voisins changeaient de LOD (arbres qui « sautent ») ; (3) trame du fondu des arbres (1 échantillon) qui
+     grésille quand la zone de fondu balaie la forêt ; (4) couleurs quantifiées (24 niveaux, ciel 20) : lignes de palier qui
+     scintillent ; (5) ombres des objets hors champ oubliées : ombres qui apparaissent/disparaissent en tournant.
+   69.3 : limites caméra (sol + coins du plan proche, toutes scènes), mesure par médiane sans les images de construction,
+   LOD centré sur le héros avec hystérésis, fondu par alpha-to-coverage (MSAA) au lieu de la trame quand le GPU le permet,
+   couleurs non quantifiées, ombres des objets hors champ conservées. Décor : montagnes plus hautes (+18 à +28 %), touffes
+   d'herbe, fleurs, cailloux, éboulis au pied des falaises, chaîne de montagnes à l'horizon, soleil, oiseaux, papillons. */
+const P693 = { err: 0, lift: 0, u: 1, tB: 0, win: [], med: 0, a2cGL: null, a2c: false, pano: new Map(), mV: null, nDet: 0,
+  st: { cam: 0, camSc: 0, camCN: 0, plan: 0, tire: 0, lodKeep: 0, ombHors: 0, det: 0, detTri: 0, pics: 0 } };
+function p693Err(k, e) { if (P693.err++ < 6) console.warn("v69.3 " + k, (e && e.stack) || e); }
+function p693H(x, y) { return p40H(x * 7 + 13, y * 11 + 5); }
+
+/* ---------- 1) caméra : jamais sous le sol, plan proche compris ---------- */
+function p693Surf(x, z) { if (E3.sc) return 0; return e3Sol(x, z); }
+function p693Cam(eye, tgt, gy, fov, asp, CN, dt) {
+  if (window.__p693off) return;
+  try {
+    const sc = !!E3.sc, M = CN ? 2.2 : (sc ? 3.4 : 4.8);
+    const besoin = () => {
+      let need = p693Surf(eye[0], eye[2]) + M;
+      if (!CN) for (let q = 0; q < 8; q++) { const a = q * 0.7853982, s = p693Surf(eye[0] + Math.cos(a) * 5.2, eye[2] + Math.sin(a) * 5.2) + M - 1.4; if (s > need) need = s; }
+      let fx = tgt[0] - eye[0], fy = tgt[1] - eye[1], fz = tgt[2] - eye[2]; const fl = Math.hypot(fx, fy, fz) || 1; fx /= fl; fy /= fl; fz /= fl;
+      let rx = -fz, rz = fx; const rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl;
+      const ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy, nr = 3.5, hh = nr * Math.tan((fov || 1) / 2) * 1.06, hw = hh * (asp || 1);
+      for (const a of [-1, 0, 1]) for (const b of [-1, 1]) {
+        const px = eye[0] + fx * nr + rx * hw * a + ux * hh * b, py = eye[1] + fy * nr + uy * hh * b, pz = eye[2] + fz * nr + rz * hw * a + uz * hh * b;
+        const s = p693Surf(px, pz) + 0.9 - (py - eye[1]); if (s > need) { need = s; }
+      }
+      return need;
+    };
+    let need = besoin();
+    if (CN) { if (eye[1] < need) { eye[1] = need; P693.st.camCN++; } return; }
+    // a) rapprocher la caméra le long du même axe (comme une vraie caméra qui touche le sol), lissé à la remontée
+    let uT = 1;
+    if (eye[1] < need && tgt[1] > need + 1.5) { uT = Math.max(0.34, Math.min(1, (tgt[1] - need) / Math.max(0.01, tgt[1] - eye[1]))); }
+    const k = 1 - Math.exp(-(dt || 0.016) * 5);
+    P693.u = uT < P693.u ? uT : P693.u + (uT - P693.u) * k;
+    if (P693.u < 0.999) { for (let i = 0; i < 3; i++) eye[i] = tgt[i] + (eye[i] - tgt[i]) * P693.u; P693.st.tire++; need = besoin(); }
+    // b) puis relever ce qui reste (jamais moins que nécessaire, redescente douce)
+    const req = Math.max(0, need - eye[1]);
+    P693.lift = Math.max(req, P693.lift - Math.max(0, P693.lift - req) * k);
+    if (P693.lift > 1e-3) { eye[1] += P693.lift; if (req > 0) { P693.st.cam++; if (sc) P693.st.camSc++; } }
+  } catch (e) { p693Err("cam", e); }
+}
+
+/* ---------- 2) résolution adaptative : médiane d'images « propres » (sans construction de terrain) ---------- */
+function p693Pic() { P693.tB = performance.now() / 1000; }
+function p693Brut(raw, now) { if (window.__p693off) return raw; if (now - P693.tB < 0.12) { P693.st.pics++; return E3.ema; } return raw; }
+try {
+  p692Mesure = function () {
+    const now = performance.now() / 1000, raw = now - (P692.tP || now); P692.tP = now;
+    if (raw <= 0 || raw > 0.25 || (typeof document !== "undefined" && document.hidden)) return;
+    P692.n++;
+    const pic = !window.__p693off && now - P693.tB < 0.12;
+    if (!pic) { P693.win.push(raw); P692.ema += (raw - P692.ema) * 0.06; }
+    if (now - P692.tChk < 1) return; P692.tChk = now;
+    const W = P693.win; P693.win = [];
+    if (typeof PARAMS !== "undefined" && PARAMS.resDyn === false) return;
+    if (!p692S()) { P692.mal = 0; P692.bien = 0; return; }
+    if (P692.bloque > 0) P692.bloque--;
+    if (W.length < 12) return;
+    W.sort((a, b) => a - b); const med = W[W.length >> 1], p80 = W[Math.floor(W.length * 0.8)]; P693.med = med;
+    // une baisse doit rendre le jeu plus rapide ; sinon (limite processeur, pas pixels) on revient au palier d'avant et on n'insiste plus
+    if (P693.essai && now - P693.essai.t >= 2.2) { const e = P693.essai; P693.essai = null; if (med > e.med0 * 0.92) { P692.i = e.i0; P693.cpuJ = now + 90; P693.cpuVu = true; P692.mal = 0; P692.bien = 0; P692.bloque = 12; P693.st.retours = (P693.st.retours || 0) + 1; p692Sauve("retour"); return; } }
+    if (med > 0.0205) { P692.bien = 0; if (now >= (P693.cpuJ || 0) && !P693.essai && ++P692.mal >= 2 && P692.i < P692.pas.length - 1) { P693.essai = { i0: P692.i, med0: med, t: now }; P692.i++; P692.mal = 0; P692.bloque = 12; p692Sauve("baisse"); } }
+    else if (p80 < 0.0176) { P692.mal = 0; if (++P692.bien >= 6 && P692.bloque <= 0 && P692.i > 0) { P692.i--; P692.bien = 0; p692Sauve("hausse"); } }
+    else { P692.mal = 0; P692.bien = 0; }
+  };
+} catch (e) { p693Err("mesure", e); }
+try { const s0 = p692S; p692S = function () { const v = s0.apply(this, arguments); try { if (!v && !window.__p693off && !window.__p692off && P693.cpuVu && typeof PARAMS !== "undefined" && PARAMS.qualite === "basse" && !PARAMS.eco && typeof P37 !== "undefined" && P37.abaisse) return Math.min(window.devicePixelRatio || 1, 1.0); } catch (_) { } return v; }; } catch (e) { p693Err("s", e); }
+try { if (typeof flPlancher === "function") { const fp1 = flPlancher; flPlancher = function () { try { if (!window.__p693off && P693.cpuJ && performance.now() / 1000 < P693.cpuJ) return true; } catch (_) { } return fp1.apply(this, arguments); }; } } catch (e) { p693Err("plancher", e); }
+try { const m0 = e3Morceau; e3Morceau = function () { p693Pic(); try { return m0.apply(this, arguments); } finally { p693Pic(); } }; } catch (e) { p693Err("morceau", e); }
+try { if (typeof v57Etape === "function") { const s0 = v57Etape; v57Etape = function () { const r = s0.apply(this, arguments); p693Pic(); return r; }; } } catch (e) { p693Err("v57", e); }
+
+/* ---------- 3) LOD des morceaux : distance au héros (pas au point devant la caméra) + hystérésis ---------- */
+function p693Lod(i, j, P, TR, C, d) {
+  if (window.__p693off) return d > TR.lod ? 1 : 0;
+  const dh = Math.hypot((i + 0.5) * P - E3.cx, (j + 0.5) * P - E3.cz), th = TR.lod + 56;
+  if (C && C.lod === 1) return dh > th - 40 ? 1 : 0;
+  if (C && C.lod === 0) { const r = dh > th + 40 ? 1 : 0; if (!r && dh > th) P693.st.lodKeep++; return r; }
+  return dh > th ? 1 : 0;
+}
+
+/* ---------- 4) ombres : objets hors champ conservés dans la passe d'ombre ---------- */
+function p693OmbreHors(b, ILs) {
+  try {
+    if (window.__p693off || !SH3.on || !b || !b.im || b.im.e3h || b.proj || SH3.rec.length >= 7000) return;
+    if (Math.hypot(b.x - SH3.hx, b.y - SH3.hz) > SH3.R + 30) return;
+    const v = e3Vox(b.im); if (!v) return;
+    const g0 = e3Sol(b.x, b.y - 2), zO = (E3.sc || b.im.__v52f) && v.bw >= 40 && !ILs ? -Math.max(8, (v.dep || 12) - 1) * b.s : 0, yA = v.bw >= 40 && !v.veg ? 0 : (E3.camA || 0);
+    SH3.rec.push(v, M4.trs(b.x + zO * Math.sin(yA), g0 + (b.lift || 0), b.y + zO * Math.cos(yA), yA, 0, 0, b.s * (b.mir ? -1 : 1), b.sy, b.s)); P693.st.ombHors++;
+  } catch (e) { p693Err("ombre", e); }
+}
+
+/* ---------- 5) fondu des arbres : alpha-to-coverage (MSAA) au lieu de la trame 1 échantillon ---------- */
+function p693FS(s) {
+  if (window.__p693off || s.indexOf("if (k > th) discard;") < 0 || s.indexOf("void main(){") < 0 || s.indexOf("vF*vF), uA); }") < 0) return s;
+  s = "uniform float uA2C;\n" + s.split("if (k > th) discard;").join("if (uA2C > 0.5) aCut = min(aCut, 1.0 - k); else if (k > th) discard;")
+    .replace("void main(){", "void main(){ float aCut = 1.0;").replace("vF*vF), uA); }", "vF*vF), uA*aCut); }");
+  return s;
+}
+try { const f0 = p691FS; p691FS = function (src) { return p693FS(f0.apply(this, arguments)); }; } catch (e) { p693Err("fs", e); }
+function p693A2C() {
+  const gl = G3.gl; if (!gl) return false;
+  if (P693.a2cGL !== gl) { P693.a2cGL = gl; let ok = false; try { const at = gl.getContextAttributes && gl.getContextAttributes(); ok = !!(at && at.antialias) && (gl.getParameter(gl.SAMPLES) | 0) >= 2 && (gl.getParameter(gl.SAMPLE_BUFFERS) | 0) >= 1; } catch (_) { } P693.a2c = ok; }
+  return P693.a2c && !window.__p693off && !window.__p693noa2c;
+}
+try {
+  const gm0 = g3Mesh;
+  g3Mesh = function (me, M, o) {
+    if (!me || !me.n) return gm0.apply(this, arguments);
+    const P = G3.P && G3.P.m; if (!P || !P.u || !P.u.uA2C) return gm0.apply(this, arguments);
+    const gl = G3.gl, oo = o || {}, tr = (oo.a != null && oo.a < 1) || oo.add, on = !tr && p693A2C();
+    gl.useProgram(P.p); gl.uniform1f(P.u.uA2C, on ? 1 : 0); if (on) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
+    try { return gm0.apply(this, arguments); } finally { if (on) gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); }
+  };
+} catch (e) { p693Err("a2c", e); }
+
+/* ---------- 6) montagnes plus hautes (roche 17/28/39 -> 20/34/48, neige 50 -> 64) ---------- */
+try { const h0 = n3Haut; n3Haut = function (l) { if (window.__p693off || l < NIV.ROCHE) return h0(l); return l >= NIV.NEIGE ? 64 : 6 + (l - NIV.HERBE) * 14; }; } catch (e) { p693Err("haut", e); }
+
+/* ---------- 7) petits détails au sol (morceaux proches seulement, construits une fois, 1 par image) ---------- */
+function p693Lieu(m, x, y) { try { if (m.lieux) for (const L of m.lieux) if (x > L.x0 - 24 && x < L.x1 + 24 && y > L.y0 - 24 && y < L.y1 + 24) return true; } catch (_) { } return false; }
+function p693Det(cx, cy) {
+  const m = jeu.monde, T = CONFIG.TAILLE_MONDE, S = 16, g = new G3Geo(), W = AV.monde || 1, dens = W === 1 ? 0.55 : 1;
+  let chem = null; try { if (P691.cm === m && P691.chem) chem = P691.chem; } catch (_) { }
+  const niv = (tx, ty) => { if (tx < 0 || ty < 0 || tx >= T || ty >= T) return 0; try { return m.niveauPx(tx * S + 8, ty * S + 8); } catch (_) { return 0; } };
+  const brin = (x, z, h, a, hh, c0, c1) => { const dx = Math.cos(a) * 0.9, dz = Math.sin(a) * 0.9, lx = Math.cos(a + 0.6) * hh * 0.22, lz = Math.sin(a + 0.6) * hh * 0.22;
+    g.v.push(x - dx, h, z - dz, 0, 1, 0, c0[0], c0[1], c0[2], x + dx, h, z + dz, 0, 1, 0, c0[0], c0[1], c0[2], x + lx, h + hh, z + lz, 0, 1, 0, c1[0], c1[1], c1[2]); };
+  for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) {
+    const tx = cx * 16 + i, ty = cy * 16 + j; if (tx < 1 || ty < 1 || tx >= T - 1 || ty >= T - 1) continue;
+    const l = niv(tx, ty); if (l <= NIV.EAU) continue;
+    let dec = 0; try { dec = m.decor(tx, ty); } catch (_) { }
+    if (dec && !(dec === DECOR.HERBE_HAUTE)) continue;
+    if (chem && chem.has(ty * T + tx)) continue;
+    const X0 = tx * S, Z0 = ty * S; if (p693Lieu(m, X0 + 8, Z0 + 8)) continue;
+    const h1 = p693H(tx, ty), h2 = p693H(ty + 31, tx + 17), h3 = p693H(tx * 3 + 5, ty * 7 + 1);
+    let base; try { base = e3CoulSol(m, tx, ty, l, T); } catch (_) { base = [0.4, 0.6, 0.3]; }
+    const v0 = g.v.length;
+    if (l === NIV.HERBE && !dec) {
+      if (h1 < 0.34 * dens) { const n = 2 + ((h2 * 7) | 0) % 2; for (let q = 0; q < n; q++) { const x = X0 + 3 + p693H(tx + q * 5, ty) * 10, z = Z0 + 3 + p693H(tx, ty + q * 9) * 10, h = e3Vy(x, z, l), hh = 3.2 + p693H(tx * q + 3, ty) * 2.6, c0 = base.map(v => v * 0.78), c1 = [Math.min(1, base[0] * 1.12 + 0.02), Math.min(1, base[1] * 1.18 + 0.04), base[2] * 1.02];
+        for (let b = 0; b < 3; b++) brin(x, z, h, b * 2.1 + q, hh * (0.8 + b * 0.12), c0, c1); } }
+      if (h2 < 0.07 * dens) { const fc = [[1, 0.42, 0.45], [1, 0.9, 0.32], [0.86, 0.56, 1], [1, 1, 1], [0.45, 0.65, 1]][(h3 * 50 | 0) % 5];
+        for (let q = 0; q < 3; q++) { const x = X0 + 4 + p693H(tx + q, ty * 3) * 8, z = Z0 + 4 + p693H(tx * 3, ty + q) * 8, h = e3Vy(x, z, l), hs = 2.6 + q * 0.5;
+          brin(x, z, h, q * 1.3, hs, [0.22, 0.5, 0.2], [0.3, 0.62, 0.24]);
+          const y = h + hs, r = 1.05; g.v.push(x - r, y, z, 0, 1, 0, fc[0], fc[1], fc[2], x + r, y, z, 0, 1, 0, fc[0], fc[1], fc[2], x, y + r * 0.9, z, 0, 1, 0, fc[0], fc[1], fc[2], x, y, z - r, 0, 1, 0, fc[0], fc[1], fc[2], x, y, z + r, 0, 1, 0, fc[0], fc[1], fc[2], x, y + r * 0.9, z, 0, 1, 0, fc[0], fc[1], fc[2]);
+          g.v.push(x - 0.35, y + 0.2, z - 0.35, 0, 1, 0, 1, 0.85, 0.2, x + 0.35, y + 0.2, z - 0.35, 0, 1, 0, 1, 0.85, 0.2, x, y + 0.75, z + 0.4, 0, 1, 0, 1, 0.85, 0.2); } }
+      if (h3 < 0.035) { const x = X0 + 5 + h1 * 6, z = Z0 + 5 + h2 * 6; g.box(x, e3Vy(x, z, l) - 0.2, z, 2.4, 1.2, 1.9, [0.6, 0.6, 0.62], h1 * 3); }
+      if (g.v.length > v0) { e3Sway(g, v0, e3Vy(X0 + 8, Z0 + 8, l) - 0.5, 7); P693.st.det++; }
+    } else if (l === NIV.SABLE && !dec) {
+      if (h1 < 0.05) { const x = X0 + 4 + h2 * 8, z = Z0 + 4 + h3 * 8; g.box(x, e3Vy(x, z, l) - 0.2, z, 2, 0.9, 1.6, [0.92, 0.86, 0.76], h2 * 4); P693.st.det++; }
+    } else if (l >= NIV.ROCHE && l < NIV.NEIGE && !dec) {
+      if (h1 < 0.13) { const x = X0 + 4 + h2 * 8, z = Z0 + 4 + h3 * 8, h = e3Vy(x, z, l), c = [0.5 + h2 * 0.08, 0.48 + h2 * 0.06, 0.46]; g.box(x, h - 0.3, z, 3.6, 2.0, 3, c, h3 * 3); g.box(x + 2.2, h - 0.3, z + 1.2, 2, 1.2, 1.8, c.map(v => v * 1.08), h1 * 5); P693.st.det++; }
+    }
+    // éboulis au pied des falaises de roche
+    if (l < NIV.NEIGE && h3 < 0.6 && !dec) {
+      for (const [di, dj, ox, oz] of [[1, 0, 13, 8], [-1, 0, 3, 8], [0, 1, 8, 13], [0, -1, 8, 3]]) {
+        const l2 = niv(tx + di, ty + dj); if (l2 < NIV.ROCHE || n3Haut(l2) - n3Haut(l) < 8) continue;
+        const x = X0 + ox + (h1 - 0.5) * 5 * (dj ? 1 : 0.2), z = Z0 + oz + (h2 - 0.5) * 5 * (di ? 1 : 0.2), h = e3Vy(x, z, l), c = [0.52, 0.5, 0.48].map(v => v * (0.9 + h1 * 0.2));
+        g.box(x, h - 0.4, z, 3.4 + h2 * 2, 2.4 + h1 * 1.6, 3 + h3 * 2, c, h1 * 4); g.box(x + (di ? 0 : 3), h - 0.3, z + (dj ? 0 : 3), 2, 1.3, 2, c.map(v => v * 1.07), h2 * 4); P693.st.det++; break;
+      }
+    }
+  }
+  if (!g.v.length) return null; P693.st.detTri += g.v.length / 27; return g.build();
+}
+try { const l0 = e3Liberer; e3Liberer = function (k) { try { const C = E3.ter.get(k); if (C && C.d693) { C.d693.mort = 1; try { G3.gl.deleteBuffer(C.d693.b); } catch (_) { } C.d693 = null; } } catch (_) { } return l0.apply(this, arguments); }; } catch (e) { p693Err("liberer", e); }
+
+/* ---------- 8) horizon : chaîne de montagnes lointaine + soleil ; oiseaux et papillons ---------- */
+const P693_PAL = { 1: [[0.4, 0.5, 0.62], [0.34, 0.47, 0.42]], 4: [[0.46, 0.52, 0.64], [0.36, 0.48, 0.36]], 5: [[0.44, 0.48, 0.6], [0.4, 0.46, 0.4]] };
+function p693PanoMesh(W) {
+  let me = P693.pano.get(W); if (me !== undefined && (!me || !me.mort)) return me;
+  const pal = P693_PAL[W]; if (!pal) { P693.pano.set(W, null); return null; }
+  const g = new G3Geo(), H = (a, b) => p40H(a * 13 + W * 101, b * 7 + 3), neige = [0.95, 0.96, 1];
+  for (const [R, n, h0, hv, col, s] of [[1950, 30, 260, 230, pal[0], 1], [1560, 26, 150, 130, pal[1], 2]]) for (let i = 0; i < n; i++) {
+    const a = (i + H(i, s) * 0.6) / n * Math.PI * 2, x = Math.cos(a) * R, z = Math.sin(a) * R, r = 150 + H(i, s + 5) * 170, h = h0 + H(i, s + 9) * hv, c = col.map(v => v * (0.9 + H(i, s + 2) * 0.16));
+    g.cyl(x, -40, z, r, r * 0.06, h + 40, 7, c, c.map(v => v * 1.08));
+    if (h > h0 + hv * 0.35) g.cyl(x, -40 + (h + 40) * 0.74, z, r * 0.29, r * 0.06 * 0.9, (h + 40) * 0.26, 7, neige, neige);
+    const a2 = a + 0.05, r2 = r * 0.7, h2 = h * (0.55 + H(i, s + 11) * 0.3); g.cyl(Math.cos(a2) * (R + 60), -40, Math.sin(a2) * (R + 60), r2, r2 * 0.08, h2 + 40, 6, c.map(v => v * 0.94), c);
+  }
+  me = g.build(); P693.pano.set(W, me); return me;
+}
+function p693VMesh() {
+  if (P693.mV && !P693.mV.mort) return P693.mV;
+  const g = new G3Geo(), n = [0, 1, 0];
+  g.t([0, 0, 0.9], [0, 0, -0.9], [-1, 1, 0.1], n, [1, 1, 1]); g.t([0, 0, 0.9], [0, 0, -0.9], [1, 1, 0.1], n, [1, 1, 1]);
+  g.t([0, -0.15, 1.1], [0.25, 0, -0.6], [-0.25, 0, -0.6], n, [0.85, 0.85, 0.85]);
+  return P693.mV = g.build();
+}
+function p693Extra(U, A, Pl, I, TR, gy, now) {
+  if (window.__p693off || E3.sc || !jeu || jeu.scene !== sceneMonde) return;
+  const W = AV.monde || 1, eye = E3.eye || [E3.cx, gy + 100, E3.cz], env = G3.env;
+  // détails au sol : construire au plus un morceau par image, dessiner les morceaux proches visibles
+  let construit = 0;
+  for (const C of E3.ter.values()) {
+    if (C.lod || !C.m) continue;
+    const x = (C.cx + 0.5) * 256, z = (C.cy + 0.5) * 256; if (Math.hypot(x - E3.cx, z - E3.cz) > 330) continue;
+    if (C.d693 === undefined) { if (construit) continue; construit++; p693Pic(); try { C.d693 = p693Det(C.cx, C.cy); } catch (e) { C.d693 = null; p693Err("det", e); } p693Pic(); }
+    if (C.d693 && e3Vu(Pl, x, gy, z, 200)) g3Mesh(C.d693, I);
+  }
+  const jour = !(A.nu > 0.45), hor = A.hor || [0.75, 0.85, 0.95];
+  // chaîne de montagnes à l'horizon (sans brouillard, teintée par l'air)
+  const pano = p693PanoMesh(W);
+  if (pano && env) { const f0 = env.fog; env.fog = [5000, 9000]; try { g3Mesh(pano, M4.trs(eye[0], 0, eye[2], 0, 0, 0, 1, 1, 1), { tint: [hor[0], hor[1], hor[2], 0.42 + (A.nu || 0) * 0.2], noSh: 1 }); } finally { env.fog = f0; } }
+  // soleil (direction de la lumière)
+  const L = A.L; if (L && L[1] > 0.06 && jour && env && U && U.sph) { const f0 = env.fog; env.fog = [5000, 9000]; try { const d = 1700; g3Mesh(U.sph, M4.trs(eye[0] + L[0] * d, eye[1] + L[1] * d, eye[2] + L[2] * d, 0, 0, 0, 58, 58, 58), { tint: [1, 0.96, 0.82, 1], e: 1 }); } finally { env.fog = f0; } }
+  if (!jour) return;
+  const V = p693VMesh(), t = now;
+  // oiseaux : deux vols qui tournent au-dessus de la zone
+  for (let f = 0; f < 2; f++) {
+    const cxF = Math.round(E3.cx / 400) * 400 + (f ? 160 : -140), czF = Math.round(E3.cz / 400) * 400 + (f ? -120 : 90), R = 110 + f * 40, w = (f ? -0.16 : 0.12), a0 = t * w + f * 2;
+    for (let b = 0; b < 5; b++) {
+      const a = a0 - b * 0.07 * Math.sign(w), off = (b - 2) * 7, x = cxF + Math.cos(a) * (R + off), z = czF + Math.sin(a) * (R + off), y = gy + 95 + f * 22 + Math.sin(t * 0.7 + b) * 4;
+      if (Math.hypot(x - E3.cx, z - E3.cz) > 520) continue;
+      const yaw = -a + (w > 0 ? 0 : Math.PI), fl = Math.sin(t * 9 + b * 1.7);
+      g3Mesh(V, M4.trs(x, y, z, yaw, 0, 0, 4.2, 3.4 * fl, 4.2), { tint: [0.13, 0.12, 0.14, 1], noSh: 1 });
+    }
+  }
+  // papillons près du héros (herbe, de jour)
+  if (W === 1 || W === 4 || W === 5) {
+    let lh = 0; try { lh = jeu.monde.niveauPx(Math.floor(E3.cx), Math.floor(E3.cz)); } catch (_) { }
+    if (lh === NIV.HERBE) for (let b = 0; b < 4; b++) {
+      const ph = b * 1.9, x = E3.cx + Math.cos(t * 0.31 + ph) * (26 + b * 7) + Math.sin(t * 1.3 + b) * 6, z = E3.cz + Math.sin(t * 0.27 + ph * 1.3) * (22 + b * 6), y = e3Sol(x, z) + 6 + Math.sin(t * 2.1 + b) * 2.2;
+      const col = [[1, 0.6, 0.15], [1, 1, 0.55], [0.55, 0.75, 1], [1, 0.55, 0.8]][b], fl = Math.sin(t * 22 + b * 2);
+      g3Mesh(V, M4.trs(x, y, z, t * 0.5 + b, 0, 0, 1.5, 1.6 * fl, 1.2), { tint: [col[0], col[1], col[2], 1], e: 0.25, noSh: 1 });
+    }
+  }
+}
+try { const x0 = e3Extra3D; e3Extra3D = function (U, A, Pl, I, TR, gy, now, dt) { const r = x0.apply(this, arguments); try { p693Extra(U, A, Pl, I, TR, gy, now); } catch (e) { p693Err("extra", e); } return r; }; } catch (e) { p693Err("extra init", e); }
+
+
+/* ===================== v69.4 : personnages et animaux 3D plus beaux (tailles inchangées) =====================
+   - PNJ, villageois, pirates, enfants, alliés (Krilin, Zoro, Sakura, Elizabeth…) et méchants (Freezer, Cell, Kaido…) passent sur le
+     modèle détaillé des héros (v64) : visage lisse (iris dégradé, reflets, paupières, sourcils, nez, bouche, oreilles), mains et
+     chaussures modelées, plis des vêtements, respiration et regard. Leurs coiffures, chapeaux, barbes, armes et signes distinctifs
+     sont gardés. Taille : sc et hs d'origine conservés (le squelette v64 a la même hauteur que le v41 à hs égal).
+   - de loin (niveau de détail 2) : ancien modèle léger (coût identique à 69.3).
+   - PNJ tout proches : niveau de détail 0 (surfaces plus lisses), au plus 4 à la fois.
+   - animations : marche avec bassin / épaules en opposition et tête stabilisée, course penchée, coups avec préparation et suivi.
+   - animaux : poitrail, croupe, ventre clair, naseaux, bouche, paupières, intérieur des oreilles, sabots / pattes, articulations ;
+     modèle plus lisse de près ; respiration, regard, oreilles, queue, roulis de marche, élan avant l'attaque.
+   - Pokémon : modèle plus lisse de près, rebond écrasé/étiré en marchant, regard vers le héros, respiration. */
+const P694 = { err: 0, anM: new Map(), anFin: false, anT: null, fr: null, nP0: 0,
+  st: { p640: 0, acc: 0, lod0: 0, loco: 0, coup: 0, anFin: 0, anBase: 0, anDet: 0, anAnim: 0, pkFin: 0, pkAnim: 0 } };
+function p694Err(k, e) { if (P694.err++ < 6) console.warn("v69.4 " + k, (e && e.stack) || e); }
+/* têtes non humaines : on garde leur tête d'origine (robot, monstres) */
+const P694_TETE = { robotr: 1, gorille: 1, krag: 1, octo: 1, sharkon: 1, kyubi: 1, cierge: 1, demonrouge: 1, mewtwo: 1 };
+const P694_IDS = { pnj: 1, krilin: 1, zoro: 1, sakura: 1, elizabeth: 1, freezer: 1, cell: 1, kaido: 1, barbenoire: 1, pain: 1, estarossa: 1, crochep: 1, bill: 1 };
+function p694Humain(S, id) {
+  if (!S || S.p640 || window.__p694off || typeof P640 === "undefined" || !P640.on) return false;
+  if (!P694_IDS[id] || P694_TETE[id]) return false;
+  return true;
+}
+try {
+  const s0 = v41Style;
+  v41Style = function (id, P) {
+    const S = s0.apply(this, arguments);
+    try {
+      if (p694Humain(S, id)) {
+        S.p640 = 1; S.p694 = 1; p640Look(S);
+        const f = S.f552;
+        if (f && f.ennemi) { S.expr = "fier"; S.brow = [0.32, 0.35, 0.32, 0.14]; }
+        if (f && f.femme) S.lash = [0.1, 0.08, 0.11];
+        if (id === "freezer" || id === "cell" || id === "estarossa" || id === "pain") { S.expr = "malin"; S.brow = [0.26, 0.4, 0.26, 0.12]; }
+        if (id === "kaido" || id === "barbenoire" || id === "crochep" || id === "bill") { S.expr = "fier"; S.brow = [0.36, 0.3, 0.34, 0.16]; }
+        P694.st.p640++;
+      }
+    } catch (e) { p694Err("style", e); }
+    return S;
+  };
+} catch (e) { p694Err("style init", e); }
+/* accessoires des PNJ (chapeaux, barbes, bandeaux, masques…) posés sur la tête détaillée */
+try {
+  const t0 = v41Tete;
+  v41Tete = function (g, S, lite) {
+    const r = t0.apply(this, arguments);
+    try { if (S && S.p694 && S.coif === "krilin") for (let k = 0; k < 6; k++) { const x = (k % 3 - 1) * 0.85, y = 8.0 + Math.floor(k / 3) * 0.75; g.ell(x, y, p640Sf(x, y, 0.02), 0.2, 0.2, 0.12, v41H("#3a2a2a"), 5, 3); } } catch (e) { p694Err("krilin", e); }
+    try { if (S && S.p694 && S.f552) { const f = Object.assign({}, S.f552, { femme: false, ennemi: false }); p552Tete(g, Object.assign({}, S, { f552: f }), lite); P694.st.acc++; } } catch (e) { p694Err("tete", e); }
+    return r;
+  };
+} catch (e) { p694Err("tete init", e); }
+/* PNJ tout proches : niveau 0 (plus lisse), au plus 4 par image */
+try {
+  const n0 = p553Niveau;
+  p553Niveau = function (st, d, sig) {
+    const l = n0.apply(this, arguments);
+    try {
+      if (window.__p694off || sig) return l;
+      const eco = (typeof PARAMS !== "undefined" && PARAMS.eco) || !(E3.tier >= 1); if (eco) return l;
+      if (P694.fr !== E3.hNext) { P694.fr = E3.hNext; P694.nP0 = 0; }
+      const proche = st.lod === 0 ? d < 64 : d < 50;
+      if (proche && P694.nP0 < 4) { P694.nP0++; P694.st.lod0++; return 0; }
+    } catch (e) { p694Err("lod", e); }
+    return l;
+  };
+} catch (e) { p694Err("lod init", e); }
+/* marche : bassin et épaules en opposition, tête stabilisée, course penchée */
+try {
+  const l0 = v41Loco;
+  v41Loco = function (J, H, now, jump, S) {
+    const r = l0.apply(this, arguments) || J;
+    try {
+      if (!window.__p694off && H && !jump && r) {
+        const mv = Math.min(1, H.mv || 0), run = Math.min(1, Math.max(0, (H.sp || 0) - 70) / 60), ph = H.ph || 0;
+        if (mv > 0.02) {
+          const tw = Math.sin(ph) * (0.075 + 0.05 * run) * mv;
+          r.ty = (r.ty || 0) + tw; r.hy = (r.hy || 0) - tw * 0.8;
+          r.tr = (r.tr || 0) + Math.sin(ph) * 0.02 * mv;
+          r.tp = (r.tp || 0) + (0.05 + 0.1 * run) * mv; r.hp = (r.hp || 0) - (0.04 + 0.08 * run) * mv;
+          P694.st.loco++;
+        }
+      }
+    } catch (e) { p694Err("loco", e); }
+    return r;
+  };
+} catch (e) { p694Err("loco init", e); }
+/* coups : préparation lente, frappe rapide, suivi amorti (même durée, mêmes instants d'impact côté jeu) */
+try {
+  const a0 = v41PoseA;
+  v41PoseA = function (Jb, at, u) {
+    if (window.__p694off || !(u > 0 && u < 1)) return a0.apply(this, arguments);
+    const u2 = Math.max(0, Math.min(1, u - 0.055 * Math.sin(u * 6.2832))); P694.st.coup++;
+    return a0.call(this, Jb, at, u2);
+  };
+} catch (e) { p694Err("coup init", e); }
+
+/* taille : la tête du squelette v64 est 1,2 plus haut que celle du v41 -> on remet exactement la hauteur d'avant (même sommet, mêmes pieds) */
+function p694YMax(S) { const g = new G3Geo(); v41Tete(g, S, false); const v = g.v; let m = -1e9; for (let i = 1; i < v.length; i += 9) if (v[i] > m) m = v[i]; g.v = []; return m; }
+function p694S2(S) { const S2 = S.__s2 || (S.__s2 = Object.assign({}, S, { p640: 0, p694: 0, __s2: null })); S2.hs = S.hs; S2.spiky = S.spiky; S2.hat = S.hat; return S2; }
+function p694F(S) {
+  const c = S.__f694; if (c && c.hs === S.hs) return c.f;
+  let f = 1; try { const hs = S.hs || 1, Tv = p694YMax(p694S2(S)), Tp = p694YMax(S), Hv = 20.4 + hs * Tv + 0.39, Hp = 21.6 + hs * Tp + 0.285; if (Hv > 10 && Hp > 10) f = Math.max(0.9, Math.min(1.05, Hv / Hp)); } catch (e) { p694Err("f", e); }
+  S.__f694 = { hs: S.hs, f }; return f;
+}
+try {
+  const m0 = v41Modele;
+  v41Modele = function (S, P, lite) {
+    if (S && S.p694) { if (typeof P553 !== "undefined" && P553.lod === 2) { S.__vieux = 1; return m0.call(this, p694S2(S), P, lite); } S.__vieux = 0; }
+    return m0.apply(this, arguments);
+  };
+  const r0 = v41Rig;
+  v41Rig = function (body, J, S) {
+    if (S && S.p694) { if (S.__vieux) return r0.call(this, body, J, p694S2(S)); const f = p694F(S); if (f !== 1) body = M4.mul(body, M4.trs(0, 0, 0, 0, 0, 0, f, f, f)); }
+    return r0.call(this, body, J, S);
+  };
+  const d0 = v41Dessin0;
+  v41Dessin0 = function (M, R, J, S, o) { if (S && S.p694 && S.__vieux) return d0.call(this, M, R, J, p694S2(S), o); return d0.apply(this, arguments); };
+} catch (e) { p694Err("taille init", e); }
+
+
+
+/* ---------- animaux : détails modelés + modèle plus lisse de près ---------- */
+try {
+  const e0 = G3Geo.prototype.ell, t0 = G3Geo.prototype.tube;
+  G3Geo.prototype.ell = function (x, y, z, rx, ry, rz, col, n, m, o) { const q = P694.q; if (q > 1) { n = Math.round((n || 12) * q); m = Math.round((m || 8) * q); } return e0.call(this, x, y, z, rx, ry, rz, col, n, m, o); };
+  G3Geo.prototype.tube = function (A, B, r0, r1, col, n, caps, col2) { const q = P694.q; if (q > 1) n = Math.round((n || 8) * q); return t0.call(this, A, B, r0, r1, col, n, caps === undefined ? true : caps, col2); };
+} catch (e) { p694Err("geo", e); }
+/* couleurs : dessus un peu plus clair, dessous plus sombre (occlusion douce peinte dans les sommets) */
+function p694Teinte(v, kh, kb) { if (!v) return; for (let i = 0; i + 8 < v.length; i += 9) { if (v[i + 6] > 4) continue; const ny = v[i + 4], k = ny > 0 ? 1 + kh * ny : 1 + kb * ny; v[i + 6] = Math.min(1, v[i + 6] * k); v[i + 7] = Math.min(1, v[i + 7] * k); v[i + 8] = Math.min(1, v[i + 8] * k); } }
+const p694Mx = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+const P694_SABOT = { biche: 1, chevre: 1, sanglier: 1, mammouth: 1, tricera: 1, diplo: 1 };
+function p694AnCorps(g, t, F) {
+  const H = v41H, c = H(F.c), v = H(F.v), d = H(F.d), W = F.W, Hh = F.H, L2 = (F.L || 6) / 2, nl = F.legs == null ? 4 : F.legs;
+  if (F.vol && !nl) { g.ell(0, -Hh * 0.35, L2 * 0.1, W * 0.72, Hh * 0.6, L2 * 0.7, p694Mx(c, v, 0.6), 10, 6); return; }
+  g.ell(0, -Hh * 0.5, 0, W * 0.74, Hh * 0.52, L2 * 0.66, p694Mx(c, v, 0.75), 12, 6);                 // ventre clair
+  g.ell(0, Hh * 0.5, -L2 * 0.05, W * 0.6, Hh * 0.48, L2 * 0.78, p694Mx(c, d, 0.28), 12, 6);          // dos plus foncé
+  if (nl === 4) {
+    g.ell(0, -Hh * 0.08, L2 * 0.56, W * 0.84, Hh * 0.84, L2 * 0.42, c, 12, 7);                          // poitrail
+    g.ell(0, Hh * 0.04, -L2 * 0.56, W * 0.88, Hh * 0.86, L2 * 0.42, c, 12, 7);                         // croupe
+    for (const s of [-1, 1]) { g.ell(s * W * 0.6, -Hh * 0.2, L2 * 0.52, W * 0.36, Hh * 0.52, L2 * 0.24, c, 7, 4); g.ell(s * W * 0.6, -Hh * 0.14, -L2 * 0.55, W * 0.38, Hh * 0.56, L2 * 0.28, c, 7, 4); }   // épaules / cuisses
+  } else if (nl === 2) g.ell(0, -Hh * 0.05, L2 * 0.5, W * 0.88, Hh * 0.85, L2 * 0.45, p694Mx(c, v, 0.35), 12, 7);   // poitrine
+  P694.st.anDet++;
+}
+function p694AnTete(g, t, F) {
+  const H = v41H, hd = F.hd, r = hd.r, c = H(F.c), v = H(F.v), d = H(F.d), dark = [0.07, 0.05, 0.06], sn = hd.sn;
+  const ex = r[0] * (hd.gros ? 0.45 : 0.62), ey = r[1] * 0.22, ez = Math.sqrt(Math.max(0.05, 1 - (ex / r[0]) ** 2 - (ey / r[1]) ** 2)) * r[2] - 0.1, er = hd.gros ? 1.25 : Math.max(0.45, r[1] * 0.22);
+  if (!hd.gros && !hd.lum) for (const s of [-1, 1]) {                                                        // paupières + reflet
+    g.ell(s * ex, ey + er * 0.18, ez - er * 0.06, er * 1.16, er * 1.2, er * 0.62, c, 9, 4, { b0: 0.32 });
+    g.ell(s * ex - er * 0.05, ey - er * 0.95, ez - er * 0.12, er * 0.9, er * 0.28, er * 0.4, p694Mx(c, v, 0.5), 7, 3);
+    g.ell(s * ex + er * 0.12, ey + er * 0.34, ez + er * 0.5, er * 0.16, er * 0.16, er * 0.1, [1, 1, 1], 5, 3);
+  }
+  if (sn) {                                                                                                     // naseaux + bouche
+    const zt = r[2] * 0.7 + sn[0] * 1.15, yt = -r[1] * 0.12 + sn[1] * 0.45;
+    for (const s of [-1, 1]) g.ell(s * sn[1] * 0.2, yt - sn[1] * 0.12, zt + 0.22, sn[1] * 0.11, sn[1] * 0.08, 0.12, dark, 5, 3);
+    const ym = -r[1] * 0.25 - sn[1] * 0.62, zm = r[2] * 0.7 + sn[0] * 0.95;
+    for (const s of [-1, 1]) g.tube([0, ym + 0.05, zm], [s * sn[1] * 0.72, ym + 0.12, zm - sn[0] * 0.55], 0.12, 0.08, dark, 4, false);
+    g.ell(0, ym - sn[1] * 0.2, zm - sn[0] * 0.3, sn[1] * 0.62, sn[1] * 0.3, sn[0] * 0.45, p694Mx(c, v, 0.6), 8, 4);   // menton clair
+  }
+  const ear = hd.ear;
+  if (ear === "pointe" || ear === "grande") { const L = ear === "grande" ? 3.2 : 2.2; for (const s of [-1, 1]) { const b = [s * r[0] * 0.55, r[1] * 0.7, -0.4], dl = Math.hypot(0.35, 1, 0.15), u = [s * 0.35 / dl, 1 / dl, -0.15 / dl]; g.ell(b[0] + u[0] * L * 0.32, b[1] + u[1] * L * 0.32, b[2] + 0.42, 0.42, L * 0.3, 0.16, H("#f0b8b0"), 6, 4, { rot: [0, 0, -s * 0.3] }); } }
+  if (ear === "rond") for (const s of [-1, 1]) g.ell(s * r[0] * 0.72, r[1] * 0.76, -0.05, 0.72, 0.72, 0.3, p694Mx(d, [0.95, 0.7, 0.7], 0.45), 7, 4);
+  if (ear === "long") for (const s of [-1, 1]) g.ell(s * 1.3, r[1] + 2.4, 0.05, 0.36, 1.6, 0.18, H("#f6c0c6"), 6, 4, { rot: [0, 0, -s * 0.15] });
+  g.ell(0, r[1] * 0.45, -r[2] * 0.15, r[0] * 0.75, r[1] * 0.5, r[2] * 0.7, p694Mx(c, d, 0.18), 9, 5, { b0: 0.1 });   // front un peu plus foncé (volume)
+  P694.st.anDet++;
+}
+function p694AnPatte(g, t, F) {
+  const H = v41H, c = H(F.c), d = H(F.d), lh = F.lh, r = F.lr, nl = F.legs == null ? 4 : F.legs; if (!(lh > 0.5) || !(r > 0.1)) return;
+  const kz = nl === 2 ? -r * 0.8 : r * 0.25;
+  g.ell(0, -lh * 0.52, kz, r * 1.08, r * 1.12, r * 1.08, c, 8, 5);                                          // genou
+  g.ell(0, -lh * 0.12, 0, r * 1.5, lh * 0.22, r * 1.55, c, 9, 5);                                           // haut de la patte (muscle)
+  if (P694_SABOT[t]) { const hc = p694Mx(d, [0.1, 0.08, 0.07], 0.5); g.tube([0, -lh + r * 1.25, 0.1], [0, -lh + r * 0.4, 0.2], r * 0.86, r * 0.92, hc, 8, false); g.ell(0, -lh + r * 0.4, 0.2, r * 0.92, r * 0.12, r * 0.92, hc, 8, 3); }
+  else if (nl === 2) for (const a of [-0.5, 0, 0.5]) g.tube([0, -lh + r * 0.3, 0.2], [Math.sin(a) * r * 2.2, -lh + r * 0.05, Math.cos(a) * r * 2.4 + 0.2], r * 0.35, r * 0.18, p694Mx(c, d, 0.5), 5, false);
+  else { g.ell(0, -lh + r * 0.45, r * 0.55, r * 1.12, r * 0.55, r * 1.4, p694Mx(c, d, 0.25), 8, 4); for (const x of [-0.45, 0, 0.45]) g.ell(x * r * 1.6, -lh + r * 0.3, r * 1.75, r * 0.28, r * 0.22, r * 0.25, p694Mx(c, d, 0.6), 5, 3); }
+  P694.st.anDet++;
+}
+try {
+  const pa0 = p552Avec;
+  p552Avec = function (f, fn) {
+    const t = P694.anT, F = t && V41_ESP[t];
+    if (F && f && f[1] && f[2] && !f[3]) {
+      const nl = F.legs == null ? 4 : F.legs;
+      const f0 = f; f = Object.assign({}, f0, { 1: g => { f0[1](g); p694AnCorps(g, t, F); p694Teinte(g.v, 0.05, 0.14); }, 2: g => { f0[2](g); p694AnTete(g, t, F); p694Teinte(g.v, 0.04, 0.1); } });
+      if (nl) f[3] = g => { p694AnPatte(g, t, F); p694Teinte(g.v, 0.03, 0.12); };
+    }
+    return pa0.call(this, f, fn);
+  };
+  const a0 = v41AnModele;
+  v41AnModele = function (t) {
+    const F = V41_ESP[t];
+    if (!P694.anFin || !F || F.fantome || F.serp || window.__p694off) return a0.apply(this, arguments);
+    let M = P694.anM.get(t); if (M) return M;
+    const old = V41A.m.get(t); V41A.m.delete(t); P694.anT = t; P694.q = 1;
+    try { M = a0.call(this, t); } finally { P694.anT = null; P694.q = 0; if (old) V41A.m.set(t, old); else V41A.m.delete(t); }
+    if (M) { P694.anM.set(t, M); P694.st.anFin++; } return M;
+  };
+} catch (e) { p694Err("animaux init", e); }
+/* ---------- animaux : animation (respiration, regard, roulis, pattes qui se lèvent, élan, queue) ---------- */
+function p694AnDessin(a, st, now, mort) {
+  const F = V41_ESP[a.type], dH = Math.hypot(a.x - perso.x, a.y - perso.y);
+  if (P694.afr !== E3.hNext) { P694.afr = E3.hNext; P694.nAnF = 0; }
+  P694.anFin = dH < (st.fin694 ? 110 : 95) && !(typeof PARAMS !== "undefined" && PARAMS.eco) && P694.nAnF < 6; if (P694.anFin) P694.nAnF++; st.fin694 = P694.anFin;
+  let M; try { M = v41AnModele(a.type); } finally { P694.anFin = false; } if (!M) return false;
+  const s = a.D && a.D.w ? Math.max(0.7, Math.min(1.6, a.D.w / ((F.L || 8) + ((F.hd && F.hd.r[2]) || 2)))) * (a.boss ? 1.4 : 1) : 1;
+  const gy = e3Sol(a.x, a.y), z = a.z || 0, ph = st.ph, A = Math.min(1, st.v) * 0.75, k = st.k, et = a.etat === "etourdi", pa = a.phase || 0;
+  { const q = e3Ecran(a.x, gy + z + (F.H || 4), a.y), mg = ecran.width * 0.15; if (!q || q[0] < -mg || q[0] > ecran.width + mg || q[1] < -mg || q[1] > ecran.height + mg * 2) return true; }
+  const nl = F.legs == null ? 4 : F.legs, hop = F.hop && A > 0.05, vol = F.vol && (z > 1 || !nl), idle = Math.max(0, 1 - A * 1.6);
+  let ki = 1, roll = et ? Math.sin(now * 9) * 0.12 : 0, sink = 0;
+  if (mort != null) { const u = Math.min(1, mort / 0.7); roll = u * 1.45; sink = -u * (F.W || 3) * 0.4; ki = 1 - Math.max(0, (mort - 0.7) / 0.5); if (ki <= 0) return true; }
+  if (mort == null && !vol && nl === 4) roll += Math.sin(ph) * 0.045 * A;                                   // roulis de marche
+  const fl = a.flash > 0 && (Math.floor(a.flash * 30) & 1) === 0, op = { ol: E3.tier >= 1 && dH < 160 && ki >= 1 ? 0.3 : 0, tint: fl ? [3, 3, 3, 1] : ki < 1 ? [1, 1, 1, ki] : null, a: ki < 1 ? ki : null };
+  const B = M4.mul(M4.trs(a.x, gy + z + sink, a.y, st.yaw, 0, roll), M4.trs(0, 0, 0, 0, 0, 0, s, s, s)), D = (me, m) => me && v41Draw(me, m, op);
+  // élan : on se ramasse avant de bondir (k monte), puis détente
+  const ant = k > 0.02 && k < 0.85 ? Math.sin(Math.min(1, k / 0.85) * Math.PI) : 0;
+  const bob = hop ? Math.abs(Math.sin(ph)) * 3 : Math.abs(Math.sin(ph * 2)) * 0.5 * A, by = (F.lh || 0) + F.H * 0.45 + bob - st.cr * 1.4 - ant * 0.6;
+  const pitch = (F.pitch || 0) + (hop ? -Math.cos(ph) * 0.25 : 0) - k * 0.22 + st.cr * 0.12 + (vol ? -0.1 : 0) + ant * 0.08;
+  const C = M4.mul(B, M4.trs(0, by, k * 2.2 * Math.max(0, Math.sin(now * 14)), 0, pitch));
+  const br = Math.sin(now * (2.1 + (pa % 1) * 0.6) + pa * 3) * idle, sq = hop ? Math.cos(ph * 2) * 0.07 * A : 0;
+  D(M.corps, M4.mul(C, M4.trs(0, 0, 0, 0, 0, 0, 1 + br * 0.022 - sq * 0.5, 1 + br * 0.03 + sq, 1 + br * 0.008)));
+  // tête : regarde autour, se tourne vers le héros s'il est proche, contre-balance la marche
+  const hd = F.hd; let hy = Math.sin(now * 0.7 + pa) * 0.2 * (1 - A) + Math.sin(now * 0.23 + pa * 2) * 0.12 * idle;
+  if (dH < 70 && mort == null && !k && !window.__p694noLook) { let ag = Math.atan2(perso.x - a.x, perso.y - a.y) - st.yaw; ag = Math.atan2(Math.sin(ag), Math.cos(ag)); const w = Math.max(0, 1 - dH / 70) * idle; hy += Math.max(-0.7, Math.min(0.7, ag)) * w; }
+  const hb = Math.sin(now * 2 + pa) * 0.08, hp = -k * 0.35 * (0.6 + 0.4 * Math.sin(now * 16)) + hb + (A > 0.1 ? -Math.sin(ph * 2) * 0.07 : 0) - ant * 0.25;
+  D(M.tete, M4.mul(C, M4.trs(0, hd.y, hd.z + k * 1.5, hy, hp, Math.sin(now * 0.9 + pa) * 0.05 * idle)));
+  if (M.patte) {
+    const xs = F.x, py = -F.H * 0.45 + 0.2, sw = A * 0.85, lv = (F.lh || 4) * 0.09;
+    if (nl === 4) { const zs = F.z; let i = 0; for (const zz of zs) for (const sx of [-1, 1]) { const q = hop ? 0 : ph + (i === 0 || i === 3 ? 0 : Math.PI), p = hop ? (zz > 0 ? 1 : -1) * Math.sin(ph) * 0.9 * A : Math.sin(q) * sw, up = hop ? 0 : Math.max(0, Math.cos(q)) * lv * A; D(M.patte, M4.mul(C, M4.trs(sx * xs, py + up, zz, 0, p - pitch - st.cr * 0.3 - ant * 0.25))); i++; } }
+    else if (nl === 2) for (const sx of [-1, 1]) { const q = ph + (sx > 0 ? 0 : Math.PI), p = vol ? 0.9 : Math.sin(q) * sw * 1.1, up = vol ? 0 : Math.max(0, Math.cos(q)) * lv * 1.2 * A; D(M.patte, M4.mul(C, M4.trs(sx * xs, py + up, 0, 0, p - pitch))); }
+  }
+  if (M.aile) { const fa = vol ? Math.sin(now * (F.ailes > 8 ? 7 : 16) + pa) * 0.6 - 0.1 : (k > 0.3 ? Math.sin(now * 20) * 0.5 : 0.08 + Math.max(0, Math.sin(now * 0.9 + pa)) ** 8 * 0.35); for (const sx of [-1, 1]) D(M.aile, M4.mul(C, vol ? M4.trs(sx * F.W * 0.75, F.H * 0.45, 0.6, 0, 0, sx * fa, sx, 1, 1) : M4.trs(sx * F.W * 0.7, F.H * 0.35, 0.8, sx * 1.4, 0, sx * (-0.3 + fa * 0.4), sx * 0.6, 1, 0.7))); }
+  if (M.queue) { const wag = k > 0.3 ? Math.sin(now * 14 + pa) * 0.45 : Math.sin(now * 5 + pa) * 0.32 * (1 - A) + Math.sin(ph) * 0.3 * A + Math.sin(now * 1.3 + pa) * 0.12;
+    D(M.queue, M4.mul(C, M4.trs(0, F.H * 0.25, -(F.L || 6) / 2 + 0.6, wag * (F.tail === "dino" ? 0.55 : 1), (F.tail === "dino" ? 0.05 : -0.2) + Math.sin(now * 1.7 + pa) * 0.05))); }
+  if (hd.lum) e3Lueur(a.x, gy + by + hd.y, a.y, 5, [0.4, 1, 1], 0.2);
+  P694.st.anAnim++;
+  return true;
+}
+try {
+  const prev = v41AnDessin0;
+  v41AnDessin0 = function (a, st, now, mort) {
+    const F = a && V41_ESP[a.type]; if (!F || F.fantome || F.serp || window.__p694off || !F.hd) return prev.apply(this, arguments);
+    const f = typeof P69_AN !== "undefined" && !window.__p69off && !a.boss ? P69_AN[a.type] : 0, anc = a.D;   // petits animaux agrandis (69.0) : même règle
+    try { if (f && anc && anc.w) a.D = Object.assign({}, anc, { w: anc.w * f }); return p694AnDessin(a, st, now, mort); }
+    catch (e) { p694Err("animal", e); return prev.apply(this, arguments); }
+    finally { a.D = anc; }
+  };
+} catch (e) { p694Err("dessin init", e); }
+/* ---------- Pokémon : plus lisses de près, rebond écrasé / étiré, regard ---------- */
+try {
+  const pk0 = p553PkMonde;
+  p553PkMonde = function (b, dt) {
+    if (window.__p694off || P553.offPk || V41.off) return pk0.apply(this, arguments);
+    const im = b.im, d = Math.hypot(b.x - perso.x, b.y - perso.y);
+    const fr = E3.hNext; if (P553.pf !== fr) { P553.pf = fr; P553.pPrev = P553.pCur || []; P553.pCur = []; }
+    let st = null, bd = 14; for (const q of P553.pPrev) if (!q.u && q.id === im.e3pk) { const dd = Math.abs(q.x - b.x) + Math.abs(q.y - b.y); if (dd < bd) { bd = dd; st = q; } }
+    if (st) st.u = 1; const o = st; st = { id: im.e3pk, x: b.x, y: b.y, ph: o ? o.ph : Math.random() * 6, mv: o ? o.mv : 0, lod: o ? o.lod : (d > 150 ? 1 : d < 60 ? -1 : 0), land: o ? o.land : 0 };
+    const dtt = dt || 0.016, v = o ? Math.hypot(b.x - o.x, b.y - o.y) / Math.max(dtt, 0.001) : 0; st.mv += ((v > 4 && v < 400 ? 1 : 0) - st.mv) * Math.min(1, dtt * 8); st.ph += dtt * (4 + st.mv * 8);
+    const eco = typeof PARAMS !== "undefined" && PARAMS.eco;
+    if (st.lod === -1 && (d > 76 || eco)) st.lod = 0; else if (st.lod === 0 && d < 58 && !eco) st.lod = -1;
+    if (st.lod === 0 && d > 164) st.lod = 1; else if (st.lod === 1 && d < 136) st.lod = 0;
+    const R = p553PkModele(im.e3pk, im.e3pm, st.lod, false); if (!R) return false;
+    if (st.lod === -1) P694.st.pkFin++;
+    P553.pCur.push(st); P553.st.pk++;
+    const now = performance.now() / 1000, ph = st.ph, mv = st.mv, s = b.s || 1, sy = b.sy || s, yA = E3.camA || 0, g0 = e3Sol(b.x, b.y - 2), idle = 1 - mv;
+    const vol = R.vol, sp = Math.abs(Math.sin(ph)), bob = vol ? Math.sin(now * 3 + ph) * 1.2 : sp * 1.1 * mv, br = 1 + Math.sin(now * 2.6 + ph) * 0.025 * idle;
+    const sq = vol ? 0 : (sp < 0.35 ? (0.35 - sp) / 0.35 * 0.09 : -(sp - 0.35) * 0.06) * mv;   // écrasé à l'atterrissage, étiré en l'air
+    const B = M4.trs(b.x, g0 + (b.lift || 0) + bob * sy, b.y, yA, 0, 0, s * (b.mir ? -1 : 1) * (1 + sq * 0.6), sy * br * (1 - sq), s * (1 + sq * 0.6));
+    const fl = im.e3pf || (b.flash > 0), op = { ol: E3.tier >= 1 && d < 170 ? 0.3 : 0, tint: fl ? [3, 3, 3, 1] : null }, D = (me, M) => me && me.n && v41Draw(me, M, op);
+    const P = R.parts, Pv = R.piv, up = [0, 1, 0];
+    let look = Math.sin(now * 0.55 + ph * 0.3) * 0.16 * idle; if (d < 80 && !window.__p694noLook) { let ag = Math.atan2(perso.x - b.x, perso.y - b.y) - yA; ag = Math.atan2(Math.sin(ag), Math.cos(ag)); look += Math.max(-0.35, Math.min(0.35, ag * 0.4)) * (1 - d / 80) * idle; }
+    v41Lot(() => {
+      D(P.c, B);
+      if (P.h) { const Hm = M4.mul(B, p553Axe(Pv.h, R.lat, Math.sin(now * 2.1 + ph) * 0.07 + Math.sin(ph * 2) * 0.05 * mv)); D(P.h, M4.mul(Hm, p553Axe(Pv.h, up, look))); }
+      if (P.q) D(P.q, M4.mul(B, p553Axe(Pv.q, up, Math.sin(now * (mv > 0.5 ? 9 : 4) + ph) * 0.3 + Math.sin(now * 1.1 + ph) * 0.12)));
+      const fa = vol || mv > 0.5 ? Math.sin(now * (R.id === "papilusion" || R.id === "dardargnan" ? 22 : 12) + ph) * 0.5 : Math.sin(now * 2 + ph) * 0.08;
+      if (P.aG) D(P.aG, M4.mul(B, p553Axe(Pv.aG, R.fw, fa)));
+      if (P.aD) D(P.aD, M4.mul(B, p553Axe(Pv.aD, R.fw, -fa)));
+    });
+    P694.st.pkAnim++;
+    return true;
+  };
+} catch (e) { p694Err("pk init", e); }
+
+try { const fi0 = p553Finir; p553Finir = function (A, mir, cle) { try { if (!window.__p694off && A && A.parts) for (const k in A.parts) { const P = A.parts[k]; if (P && P.g && P.g.v) p694Teinte(P.g.v, 0.05, 0.13); } } catch (e) { p694Err("teinte pk", e); } return fi0.apply(this, arguments); }; } catch (e) { p694Err("finir init", e); }
+
+
+/* ===================== v69.5 : caméra plus large (personnages moins grands à l'écran) + personnages retouchés =====================
+   - caméra de jeu : un peu plus loin (x1,17) et champ de vision un peu plus large (x1,10) -> le héros occupe environ 24 % de hauteur
+     d'écran en moins, en portrait et en paysage, dans tous les mondes. La taille réelle des personnages ne change pas.
+     Les protections 69.3 (jamais sous le sol, plan proche) et les limites des intérieurs utilisent les nouvelles valeurs.
+     Les cinématiques gardent leur cadrage.
+   - monstres (Mewtwo, Kyûbi, Démon rouge, Robot R…) : plus les 6 points de Krilin sur le front (erreur d'origine).
+   - Freezer : dôme violet lisse et brillant, pas d'oreilles ni de nez humains (narines), trous d'oreilles, marques sous les yeux,
+     plaque violette sur la poitrine, pas de joues roses.
+   - Cell : taches noires sur le corps, ailes noires dans le dos, marques violettes aux joues, pas de joues roses.
+   - cheveux : pics plus ronds (7 faces au lieu de 5), racines plus sombres et pointes claires ; mèches des PNJ courbées et lisses.
+   - mains : doigts repliés dessinés (4 doigts) sur le modèle détaillé. */
+const P695 = { err: 0, kD: 1.17, kF: 1.10, st: { cam: 0, pts: 0, frz: 0, cell: 0, main: 0, pic: 0, mech: 0 } };
+function p695Err(k, e) { if (P695.err++ < 6) console.warn("v69.5 " + k, (e && e.stack) || e); }
+/* ---------- 1) caméra ---------- */
+function p695KD(port) { if (window.__p695cam === false) return 1; if (window.__p695int !== false && typeof p67EstPetitInt === "function" && p67EstPetitInt()) return 1; P695.st.cam++; return P695.kD; }
+function p695KF(INT, port) { if (window.__p695cam === false) return 1; if (window.__p695int !== false && typeof p67EstPetitInt === "function" && p67EstPetitInt()) return 1; return P695.kF; }
+/* ---------- 2) têtes ---------- */
+const P695_NOBLUSH = { freezer: 1, cell: 1 };
+function p695Filtre(g, S) {
+  const id = S.id, pts = id !== "krilin" && (S.coif === "krilin" || (S.p537 && typeof P537_CHAUVE !== "undefined" && P537_CHAUVE[id])), frz = id === "freezer" && S.p694, nb = P695_NOBLUSH[id];
+  if (!pts && !frz && !nb) return null;
+  const e0 = g.ell, near = (a, b) => Math.abs(a - b) < 1e-3;
+  g.ell = function (x, y, z, rx, ry, rz, col) {
+    try {
+      if (pts && near(rx, 0.2) && near(ry, 0.2) && near(rz, 0.12) && y > 7.9 && Math.abs(x) < 1) { P695.st.pts++; return this; }
+      if (frz) {
+        if ((near(Math.abs(x), 4.32) || near(Math.abs(x), 4.62)) && near(y, 4.15)) return this;                       // oreilles humaines
+        if (near(x, 0) && (near(y, 3.55) || near(y, 3.1) || near(y, 2.86)) && rx < 0.5) return this;                 // nez humain
+        if (near(y, 6.2) && near(rx, 4.95) && near(ry, 4.1)) return this;                                             // ancienne calotte violette
+        if (near(x, -1.4) && near(y, 8.6) && near(rx, 1.1)) return this;
+        if (near(Math.abs(x), 4.5) && near(y, 4.6) && near(rx, 0.9)) return this;
+      }
+      if (nb && col && col.length >= 3 && Math.abs(x) > 1.7 && Math.abs(x) < 3.3 && y > 2.4 && y < 3.9 && rz <= 0.3 && col[0] > 0.8 && col[1] < 0.75 && col[0] - col[1] > 0.2) return this;  // joues roses
+    } catch (_) { }
+    return e0.apply(this, arguments);
+  };
+  return () => { g.ell = e0; };
+}
+function p695Freezer(g, S, lite) {
+  const H = v41H, pu = H("#8a46b8"), puL = H("#c896e8"), nr = H("#2a1430"), n = lite ? 12 : 18, m = lite ? 8 : 12;
+  g.ell(0, 4.95, 0.2, 4.56, 4.82, 4.42, pu, n, m, { b0: 0.5 });
+  g.ell(0, 4.95, 0.2, 4.6, 4.86, 4.46, p640K(pu, 0.8), n, 2, { b0: 0.5, b1: 0.56 });
+  if (!lite) { g.ell(-1.35, 8.45, p640Sf(-1.35, 8.45, 0.13), 1.0, 0.55, 0.2, puL, 8, 4, { rot: [0, 0, 0.35] }); g.ell(-0.6, 9.1, p640Sf(-0.6, 9.1, 0.12), 0.35, 0.22, 0.1, [0.96, 0.9, 1], 6, 3); }
+  for (const s of [-1, 1]) {
+    g.ell(s * 4.3, 4.3, 0.15, 0.28, 0.45, 0.32, H("#3a2a42"), 6, 4); g.ell(s * 4.2, 4.3, 0.15, 0.5, 0.75, 0.42, p640K(S.skin, 0.92), 7, 4);                                                  // trou d'oreille
+    p640Ligne(g, [[s * 0.85, 2.95], [s * 1.55, 2.78], [s * 2.25, 3.0], [s * 2.7, 3.5]].map(([x, y]) => [x, y, p640Sf(x, y, 0.06)]), 0.08, 0.05, nr, 3);
+    g.ell(s * 0.3, 3.15, p640Sf(s * 0.3, 3.15, 0.02), 0.12, 0.08, 0.06, nr, 5, 3);                                   // narines
+  }
+  P695.st.frz++;
+}
+function p695Cell(g, S, lite) {
+  const H = v41H, mv = H("#8a3a8a");
+  for (const s of [-1, 1]) p640Ligne(g, [[s * 2.15, 3.85], [s * 2.35, 3.2], [s * 2.6, 2.6]].map(([x, y]) => [x, y, p640Sf(x, y, 0.06)]), 0.12, 0.07, mv, 3);
+  P695.st.cell++;
+}
+try {
+  const t0 = v41Tete;
+  v41Tete = function (g, S, lite) {
+    if (window.__p695off || !S) return t0.apply(this, arguments);
+    const undo = p695Filtre(g, S); let r;
+    try { r = t0.apply(this, arguments); } finally { if (undo) undo(); }
+    try { if (S.id === "freezer" && S.p694) p695Freezer(g, S, lite); if (S.id === "cell" && S.p694) p695Cell(g, S, lite); } catch (e) { p695Err("tete+", e); }
+    return r;
+  };
+} catch (e) { p695Err("tete init", e); }
+/* ---------- 3) corps : Freezer (plaque violette), Cell (taches, ailes) ---------- */
+try {
+  const to0 = p640Torse;
+  p640Torse = function (g, S, lite) {
+    const r = to0.apply(this, arguments);
+    if (window.__p695off || !S) return r;
+    try {
+      const H = v41H, fz = (x, y, k) => p640Tz(x, y, k), bz = (x, y, k) => p640Tzb(x, y, k);
+      if (S.id === "freezer") { const pu = H("#8a46b8"); g.ell(0, 7.05, fz(0, 7.05, -0.25), 1.7, 1.15, 0.5, pu, 12, 6); g.ell(-0.5, 7.35, fz(-0.5, 7.35, 0.02), 0.45, 0.25, 0.12, H("#c896e8"), 6, 3); }
+      if (S.id === "cell") {
+        const nr = H("#12160e"), wg = H("#1c2a1a"), wgL = H("#3a5236");
+        let s0 = 7; const R = () => { s0 = (s0 * 16807) % 2147483647; return s0 / 2147483647; };
+        for (let k = 0; k < (lite ? 10 : 18); k++) { const x = (R() - 0.5) * 5.6, y = 3.2 + R() * 5.2, fr = k % 2 === 0, z = fr ? fz(x, y, -0.06) : bz(x, y, -0.06), rr = 0.22 + R() * 0.22; g.ell(x, y, z, rr, rr * 0.9, 0.14, nr, 6, 3); }
+        for (const s of [-1, 1]) { g.ell(s * 1.55, 6.6, bz(s * 1.55, 6.6, 0.25) , 1.25, 3.3, 0.22, wg, lite ? 8 : 12, 5, { rot: [0.1, 0, s * 0.28] }); if (!lite) g.ell(s * 1.5, 7.2, bz(s * 1.5, 7.2, 0.42), 0.55, 1.8, 0.1, wgL, 8, 3, { rot: [0.1, 0, s * 0.28] }); }
+      }
+    } catch (e) { p695Err("torse", e); }
+    return r;
+  };
+} catch (e) { p695Err("torse init", e); }
+/* ---------- 4) mains : 4 doigts repliés ---------- */
+try {
+  const m0 = p640Main;
+  p640Main = function (g, S, lite) {
+    const r = m0.apply(this, arguments);
+    if (window.__p695off || lite || !S) return r;
+    try { const sk = S.skin, kd = p640K(sk, 0.86); for (const x of [-0.56, -0.19, 0.19, 0.56]) { g.ell(x, -1.32, 0.78, 0.2, 0.3, 0.22, sk, 6, 3); g.ell(x * 1.02, -1.05, 0.88, 0.17, 0.1, 0.1, p640K(sk, 1.06), 5, 2); }
+      for (const x of [-0.375, 0, 0.375]) g.tube([x, -1.0, 0.86], [x, -1.6, 0.74], 0.035, 0.035, kd, 3, false); P695.st.main++; } catch (e) { p695Err("main", e); }
+    return r;
+  };
+} catch (e) { p695Err("main init", e); }
+/* ---------- 5) cheveux : pics plus ronds, racines sombres ---------- */
+try {
+  const pic0 = p640Pic;
+  p640Pic = function (g, base, d1, d2, L, r, col, tip, n = 6) {
+    if (window.__p695off) return pic0.apply(this, arguments);
+    try {
+      if (n === 6) n = 7; else if (n === 5 && !P695.lite) n = 7;
+      const a = p640N(d1), b = p640N(d2), m = p640N(p640Mix(a, b, 0.5));
+      const p1 = p640Add(base, a, L * 0.38), p2 = p640Add(p1, m, L * 0.34), p3 = p640Add(p2, b, L * 0.28);
+      const c0 = p640K(col, 0.8), c1 = col, c2 = p640Mix(col, tip, 0.4), c3 = p640Mix(col, tip, 0.85);
+      g.tube(base, p1, r, r * 0.72, c0, n, false, c1); g.tube(p1, p2, r * 0.72, r * 0.4, c1, n, false, c2); g.tube(p2, p3, r * 0.4, 0, c2, n, false, c3); P695.st.pic++;
+    } catch (e) { p695Err("pic", e); return pic0.apply(this, arguments); }
+  };
+} catch (e) { p695Err("pic init", e); }
+try {
+  const cv0 = p640CheveuxV41;
+  p640CheveuxV41 = function (g, S, lite) {
+    if (window.__p695off || !S || !S.p694) return cv0.apply(this, arguments);
+    const me0 = g.meche; P695.lite = !!lite;
+    g.meche = function (base, dir, L, r, col, n, tipc) {
+      try { const l = Math.hypot(dir[0], dir[1], dir[2]) || 1, d = [dir[0] / l, dir[1] / l, dir[2] / l], up = d[1] > 0.45, d2 = up ? [d[0] * 1.1, d[1], d[2] * 1.1] : [d[0] * 1.15, d[1] - 0.45, d[2] * 1.15];
+        p640Pic(this, base, d, d2, L, r, col, tipc || p640K(col, 1.25), lite ? 5 : 7); P695.st.mech++; return this; } catch (_) { return me0.apply(this, arguments); }
+    };
+    try { return cv0.apply(this, arguments); } finally { g.meche = me0; P695.lite = false; }
+  };
+} catch (e) { p695Err("mech init", e); }
+
+/* taille : le facteur de hauteur des personnages convertis (69.4) est calculé sur la tête 69.4 -> mêmes tailles qu'en 69.4 */
+try {
+  const f0 = p694F;
+  p694F = function (S) {
+    if (window.__p695off || !S || (S.__f694 && S.__f694.hs === S.hs)) return f0.apply(this, arguments);
+    const o = window.__p695off; window.__p695off = 1; try { return f0.apply(this, arguments); } finally { window.__p695off = o; }
+  };
+} catch (e) { p695Err("taille init", e); }
+
+/* ---------- 6) sol : grandes nappes de prairie plus claires / plus sombres (couleur seulement, aucun triangle en plus) ---------- */
+function p695Bruit(x, y) {
+  const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+  const h = (a, b) => p40H(a * 31 + 7, b * 17 + 3);
+  const a = h(ix, iy), b = h(ix + 1, iy), c = h(ix, iy + 1), d = h(ix + 1, iy + 1);
+  return (a + (b - a) * sx) + ((c + (d - c) * sx) - (a + (b - a) * sx)) * sy;
+}
+try {
+  const cs0 = e3CoulSol;
+  e3CoulSol = function (m, tx, ty, l, T) {
+    const v = cs0.apply(this, arguments);
+    try {
+      if (window.__p695off || !v || l !== NIV.HERBE) return v;
+      const i = ty * T + tx; if ((m.zone && m.zone[i]) || (m.sol && m.sol[i])) return v;
+      const n1 = p695Bruit(tx / 11, ty / 11), n2 = p695Bruit(tx / 4.5 + 40, ty / 4.5 + 40), k = 0.93 + n1 * 0.1 + n2 * 0.04, w = Math.max(0, n1 - 0.62) * 0.5;
+      return [Math.min(1, v[0] * k + w * 0.12), Math.min(1, v[1] * k + w * 0.05), Math.min(1, v[2] * k * 0.97)];
+    } catch (e) { p695Err("sol", e); return v; }
+  };
+} catch (e) { p695Err("sol init", e); }
+
+/* ---------- 7) PNJ âgés : sourcils blancs fins du modèle détaillé au lieu des gros sourcils de l'ancien modèle ---------- */
+try {
+  const s0 = v41Style;
+  v41Style = function (id, P) {
+    const S = s0.apply(this, arguments);
+    try { if (!window.__p695off && S && S.p694 && S.f552 && S.f552.vieux) S.browC = [0.93, 0.92, 0.9]; } catch (e) { p695Err("style", e); }
+    return S;
+  };
+  const pt0 = p552Tete;
+  p552Tete = function (g, S, lite) {
+    if (!window.__p695off && S && S.p694 && S.f552 && S.f552.vieux) return pt0.call(this, g, Object.assign({}, S, { f552: Object.assign({}, S.f552, { vieux: false }) }), lite);
+    return pt0.apply(this, arguments);
+  };
+} catch (e) { p695Err("vieux init", e); }
+
+/* ===================== 69.5 (2) : héros principaux nettement retouchés ===================== */
+const P695_H = { sangoku: 1, naruto: 1, luffy: 1, meliodas: 1, theo: 1 };
+P695.kTete = 0.9;
+function p695T(g, i0, kh, kb, ao) {   // ombrage doux peint : dessus plus clair, dessous plus sombre, creux du bas assombris
+  const v = g.v; if (!v) return; let y0 = 1e9, y1 = -1e9; for (let i = i0; i + 8 < v.length; i += 9) { if (v[i + 1] < y0) y0 = v[i + 1]; if (v[i + 1] > y1) y1 = v[i + 1]; }
+  const hh = Math.max(0.01, y1 - y0);
+  for (let i = i0; i + 8 < v.length; i += 9) { if (v[i + 6] > 4) continue; const ny = v[i + 4], u = (v[i + 1] - y0) / hh; let k = ny > 0 ? 1 + kh * ny : 1 + kb * ny; k *= 1 - ao * (1 - u) * (1 - u);
+    v[i + 6] = Math.min(1, v[i + 6] * k); v[i + 7] = Math.min(1, v[i + 7] * k); v[i + 8] = Math.min(1, v[i + 8] * k); }
+}
+try {
+  const s1 = v41Style;
+  v41Style = function (id, P) {
+    const S = s1.apply(this, arguments);
+    try { if (!window.__p695off && S && S.p640 && P695_H[S.id] && !S.__k695) { S.__k695 = 1; S.__hs0 = S.hs; S.hs = S.hs * P695.kTete; } } catch (e) { p695Err("style h", e); }
+    return S;
+  };
+  /* tête plus petite (proportions plus élancées), corps agrandi d'autant : même hauteur totale */
+  const rg0 = v41Rig;
+  v41Rig = function (body, J, S) {
+    if (S && S.__k695 && !window.__p695off) {
+      let f = S.__f695; if (!f || S.__f695hs !== S.hs) { let Tp = 9.9; try { const o = window.__p695off; Tp = p694YMax(S); } catch (_) { } f = (21.6 + S.__hs0 * Tp + 0.285) / (21.6 + S.hs * Tp + 0.285); S.__f695 = f; S.__f695hs = S.hs; }
+      body = M4.mul(body, M4.trs(0, 0, 0, 0, 0, 0, f, f, f));
+    }
+    return rg0.call(this, body, J, S);
+  };
+} catch (e) { p695Err("prop init", e); }
+function p695Cel(g, i0, dur) {   // ombrage « anime » à deux tons : face éclairée nette, côté ombre franc (lumière clé fixée au personnage)
+  const v = g.v; if (!v) return; const L = [0.38, 0.72, 0.58], ln = Math.hypot(L[0], L[1], L[2]); L[0] /= ln; L[1] /= ln; L[2] /= ln; const kd = P695.kCel * (dur || 1);
+  for (let i = i0; i + 8 < v.length; i += 9) { if (v[i + 6] > 4) continue; const d = v[i + 3] * L[0] + v[i + 4] * L[1] + v[i + 5] * L[2];
+    const t = Math.max(0, Math.min(1, (d + 0.12) / 0.24)), k = 1 + kd * (t * 0.3 - 1) + (d > 0.75 ? 0.05 : 0);
+    v[i + 6] = Math.min(1, v[i + 6] * k); v[i + 7] = Math.min(1, v[i + 7] * k); v[i + 8] = Math.min(1, v[i + 8] * k * (t < 0.5 ? 1.05 : 1)); }
+}
+P695.kCel = 0.3;
+/* yeux : grand reflet brillant + lueur dans le bas de l'iris (style anime) */
+function p695Yeux(g, S) {
+  for (const s of [-1, 1]) { const x = s * 1.6, y = 4.15, z0 = p640Sf(x, y, -0.27), e = S.eye || [0.3, 0.3, 0.3];
+    g.ell(x + 0.3, y + 0.42, z0 + 0.72, 0.36, 0.42, 0.1, [1, 1, 1], 7, 4);
+    g.ell(x - s * 0.04, y - 0.52, z0 + 0.6, 0.48, 0.22, 0.08, p640Mix(e, [1, 1, 1], 0.55), 7, 3); }
+}
+/* signes distinctifs ajoutés */
+function p695Torse(g, S, lite) {
+  const H = v41H, fz = (x, y, k) => p640Tz(x, y, k), bz = (x, y, k) => p640Tzb(x, y, k), id = S.id;
+  if (id === "theo") {   // Poké Ball à la ceinture
+    const x = 1.9, y = 2.0, z = fz(x, y, 0.95); g.ell(x, y + 0.02, z, 0.78, 0.78, 0.7, H("#e8302a"), 10, 6, { b0: 0 }); g.ell(x, y - 0.02, z, 0.78, 0.78, 0.7, H("#f4f4f0"), 10, 6, { b1: 0 });
+    g.ell(x, y, z, 0.82, 0.12, 0.74, H("#1a1a1a"), 10, 2); g.ell(x, y, z + 0.66, 0.24, 0.24, 0.12, H("#f4f4f0"), 6, 3);
+  }
+  if (id === "naruto") {   // porte-kunai sur la cuisse droite (bandage blanc + étui bleu nuit) et spirale d'épaule
+    const bl = H("#232c5c"); g.ell(-3.25, 0.4, fz(-3.0, 0.4, -0.25), 0.95, 1.2, 0.85, bl, 8, 5); g.ell(-3.25, 1.35, fz(-3.0, 1.35, -0.3), 1.0, 0.28, 0.9, H("#f0eee6"), 8, 2);
+    for (const s of [-1, 1]) g.ell(s * 4.05, 8.6, 0.05, 1.66, 0.7, 1.66, H("#202848"), 10, 3, { b0: 0.2 });
+  }
+  if (id === "luffy") {   // gilet rouge : bords plus marqués, cicatrice en X sur la poitrine
+    const sc = H("#a8524a"); p640Ligne(g, [[-1.6, 7.6], [0, 6.2], [1.6, 4.8]].map(([x, y]) => [x, y, fz(x, y, 0.04)]), 0.11, 0.09, sc, 3); p640Ligne(g, [[1.6, 7.6], [0, 6.2], [-1.6, 4.8]].map(([x, y]) => [x, y, fz(x, y, 0.04)]), 0.11, 0.09, sc, 3);
+  }
+
+  if (id === "luffy") {   // ceinture-écharpe jaune nouée sur le côté (tenue d'origine)
+    const ja = H("#f2c418"), jd = p640K(ja, 0.82); g.ell(0, 2.85, 0, 3.4, 0.7, 2.6, ja, 12, 4);
+    g.ell(-2.55, 2.6, fz(-2.55, 2.6, 0.15), 0.62, 0.5, 0.45, jd, 7, 4);
+    for (const o of [0, 0.7]) p640Ligne(g, [[-2.55, 2.4], [-2.75 - o * 0.4, 1.3], [-2.9 - o * 0.6, 0.2]].map(([x, y]) => [x, y, fz(x, y, 0.2)]), 0.32, 0.2, o ? jd : ja, 4);
+  }
+  if (id === "theo") {   // sac à dos vert avec rabat et bretelles
+    const vt = H("#3f8f46"), vd = p640K(vt, 0.75), z = bz(0, 5.6, 0.95);
+    g.ell(0, 5.6, z, 2.45, 2.75, 1.25, vt, 10, 6); g.ell(0, 7.3, bz(0, 7.3, 1.25), 2.35, 0.95, 1.0, vd, 10, 4); g.ell(0, 4.2, bz(0, 4.2, 1.85), 1.5, 0.8, 0.5, vd, 8, 4);
+    for (const s of [-1, 1]) p640Ligne(g, [[s * 1.55, 7.6, bz(s * 1.55, 7.6, 0.08)], [s * 1.75, 9.25, 0.2], [s * 1.75, 7.9, fz(s * 1.75, 7.9, 0.08)], [s * 1.9, 5.4, fz(s * 1.9, 5.4, 0.08)]], 0.22, 0.2, vd, 4);
+  }
+  if (id === "sangoku") {   // ourlet plus sombre du gi au-dessus de la ceinture
+    const lap = p640K(S.top, 0.72); g.ell(0, 2.95, fz(0, 2.95, 0.02), 3.35, 0.3, 0.2, lap, 12, 2);
+  }
+  if (id === "meliodas") {   // insigne du dragon (Péché de la Colère) sur l'épaule gauche
+    const x = 3.0, y = 7.9, z = fz(x, y, 0.08); g.ell(x, y, z, 0.55, 0.55, 0.12, H("#c83030"), 8, 3); g.ell(x, y, z + 0.08, 0.3, 0.3, 0.08, H("#f0d050"), 6, 3);
+  }
+}
+try {
+  const vt0 = v41Tete;
+  v41Tete = function (g, S, lite) {
+    if (window.__p695off || !S || !S.p640 || !P695_H[S.id]) return vt0.apply(this, arguments);
+    const i0 = g.v ? g.v.length : 0, r = vt0.apply(this, arguments);
+    try { if (!lite) p695Yeux(g, S); p695T(g, i0, 0.1, 0.16, 0.1); if (!window.__p695nocel) p695Cel(g, i0, 0.8); } catch (e) { p695Err("tete h", e); }
+    return r;
+  };
+  for (const nm of ["p640Torse", "p640Bras", "p640AvBras", "p640Cuisse", "p640Jambe", "p640Main"]) {
+    const f0 = window[nm]; if (typeof f0 !== "function") continue;
+    const w = function (g, S) {
+      if (window.__p695off || !S || !S.p640 || !(P695_H[S.id] || S.p694)) return f0.apply(this, arguments);
+      const i0 = g.v ? g.v.length : 0, r = f0.apply(this, arguments), lite = arguments[arguments.length - 1];
+      try { if (nm === "p640Torse" && P695_H[S.id]) p695Torse(g, S, lite); p695T(g, i0, 0.1, 0.2, nm === "p640Jambe" || nm === "p640Torse" ? 0.16 : 0.08); if (P695_H[S.id] && !window.__p695nocel) p695Cel(g, i0, 1); } catch (e) { p695Err(nm, e); }
+      return r;
+    };
+    if (nm === "p640Torse") p640Torse = w; else if (nm === "p640Bras") p640Bras = w; else if (nm === "p640AvBras") p640AvBras = w; else if (nm === "p640Cuisse") p640Cuisse = w; else if (nm === "p640Jambe") p640Jambe = w; else p640Main = w;
+  }
+} catch (e) { p695Err("heros init", e); }
+/* ===================== 69.5 (3) : décor ===================== */
+/* arbres : chaque arbre a sa nuance (vert jaune, vert bleu, vert profond), feuillage plus clair en haut, ombre au pied du tronc */
+try {
+  const a0 = p68Arbre;
+  p68Arbre = function (g, m, tx, ty, x, z, h, r) {
+    if (window.__p695off || P695.dArb) return a0.apply(this, arguments);
+    const i0 = g.v.length; P695.dArb = 1; let res;
+    try { res = a0.apply(this, arguments); } finally { P695.dArb = 0; }
+    try {
+      const v = g.v, a = p40H(tx * 3 + 11, ty * 5 + 7) - 0.5, b = p40H(tx * 7 + 1, ty * 3 + 13) - 0.5, kr = 1 + a * 0.22, kg = 1 + b * 0.1, kb = 1 - a * 0.18 + b * 0.08;
+      let y1 = h + 1; for (let i = i0; i + 8 < v.length; i += 9) if (v[i + 1] > y1) y1 = v[i + 1]; const hh = Math.max(4, y1 - h);
+      for (let i = i0; i + 8 < v.length; i += 9) { if (v[i + 6] > 4) continue; const u = Math.max(0, Math.min(1, (v[i + 1] - h) / hh)), feuille = v[i + 7] > v[i + 6] * 1.15;
+        let k = 0.78 + 0.32 * u; if (feuille) { v[i + 6] *= kr; v[i + 7] *= kg; v[i + 8] *= kb; } else k = 0.7 + 0.45 * Math.min(1, u * 3);
+        v[i + 6] = Math.min(1, v[i + 6] * k); v[i + 7] = Math.min(1, v[i + 7] * k); v[i + 8] = Math.min(1, v[i + 8] * k); }
+      P695.st.arb = (P695.st.arb || 0) + 1;
+    } catch (e) { p695Err("arbre", e); }
+    return res;
+  };
+} catch (e) { p695Err("arbre init", e); }
+/* montagnes : strates de roche (couleurs en bandes selon la hauteur + nappes), neige bleutée et ombrée */
+try {
+  const cs1 = e3CoulSol;
+  e3CoulSol = function (m, tx, ty, l, T) {
+    const v = cs1.apply(this, arguments);
+    try {
+      if (window.__p695off || !v || l < NIV.ROCHE) return v;
+      const n1 = p695Bruit(tx / 7 + 90, ty / 7), st = Math.sin((tx * 0.11 + ty * 0.07) + n1 * 3) * 0.5 + 0.5;
+      if (l >= NIV.NEIGE) { const k = 0.94 + n1 * 0.08; return [Math.min(1, v[0] * k * 0.97), Math.min(1, v[1] * k * 0.99), Math.min(1, v[2] * k * 1.04)]; }
+      const k = 0.9 + st * 0.16 + (n1 - 0.5) * 0.08, w = (st - 0.5) * 0.06;
+      return [Math.min(1, v[0] * k + w), Math.min(1, v[1] * k + w * 0.5), Math.min(1, v[2] * k - w * 0.3)];
+    } catch (e) { p695Err("roche", e); return v; }
+  };
+} catch (e) { p695Err("roche init", e); }
+
+/* ---------- perf : niveau de détail des personnages selon leur taille apparente (caméra reculée) ---------- */
+P695.kLod = 1.22;
+try { if (typeof p553Niveau === "function") { const n0 = p553Niveau; p553Niveau = function (st, d, sig) { let k = 1; try { if (window.__p695cam !== false && !window.__p695lod0 && !E3.sc) k = P695.kLod; } catch (_) { } return n0.call(this, st, d * k, sig); }; } } catch (e) { P695.err++; }
+
+
+/* ---------- sol : transitions fondues partout (herbe, sable, terre, chemins, roche) ---------- */
+function p695Soft(lod) { if (window.__p695off || window.__p695nosoft) return (AV.monde === 5 || AV.monde === 4) && !lod; return !lod; }
+function p695SoftNiv(l) { return !window.__p695off && !window.__p695nosoft && l > NIV.EAU; }
+/* ---------- animaux et Pokémon : même ombrage « anime » à deux tons que les héros ---------- */
+try {
+  const b0 = G3Geo.prototype.build;
+  G3Geo.prototype.build = function () { try { if (P695.cel && this.v && this.v.length && !window.__p695off && !window.__p695nocel) { p695Cel(this, 0, P695.cel); if (P695.vox) p695Pied(this); } } catch (e) { p695Err("cel", e); } return b0.apply(this, arguments); };
+  const am0 = v41AnModele;
+  v41AnModele = function (t) { const was = P695.cel; P695.cel = 0.85; try { return am0.apply(this, arguments); } finally { P695.cel = was; } };
+  const pf0 = p553Finir;
+  p553Finir = function (A, mir, cle) { const was = P695.cel; P695.cel = 0; try { if (!window.__p695off && !window.__p695nocel) for (const P of Object.values(A.parts)) if (P.g && P.g.v && P.g.v.length) p695Cel(P.g, 0, 0.85); } catch (e) { p695Err("celpk", e); } try { return pf0.apply(this, arguments); } finally { P695.cel = was; } };
+} catch (e) { p695Err("cel init", e); }
+
+/* ---------- maisons et grands décors en volume : faces à l'ombre plus franches, pied assombri (ancrage au sol) ---------- */
+function p695Pied(g) { const v = g.v; let y0 = 1e9, y1 = -1e9; for (let i = 0; i + 8 < v.length; i += 9) { if (v[i + 1] < y0) y0 = v[i + 1]; if (v[i + 1] > y1) y1 = v[i + 1]; }
+  const hh = Math.max(4, y1 - y0); for (let i = 0; i + 8 < v.length; i += 9) { if (v[i + 6] > 4) continue; const u = Math.min(1, (v[i + 1] - y0) / Math.min(14, hh * 0.3)), k = 0.72 + 0.28 * u; v[i + 6] *= k; v[i + 7] *= k; v[i + 8] *= k; } }
+try {
+  const vx0 = e3Vox;
+  e3Vox = function (im) { if (!im || !(im.width >= 40) || im.e3id || im.e3pk || window.__p695off || window.__p695nocel) return vx0.apply(this, arguments); const was = P695.cel, wv = P695.vox; P695.cel = 0.55; P695.vox = 1; try { return vx0.apply(this, arguments); } finally { P695.cel = was; P695.vox = wv; } };
+} catch (e) { p695Err("vox init", e); }
+
+/* ---------- lieux : marge basse du cadrage proportionnelle au recul de la caméra ---------- */
+P695.kBord = [1.45, 1.9];
+function p695Bord(port, lh) { if (window.__p695cam === false || !window.__p695bord) return 1; const k = P695.kBord[port ? 0 : 1]; return lh > 420 ? k : 1; }
+
+
+/* ===================== v69.6 : jouabilité et petits oublis (téléphone, portrait et paysage) =====================
+   1) bulles d'info cachées tant qu'un panneau ou la grande carte est ouvert (elles masquaient les réglages et les boutons de la carte)
+   2) objectif toujours écrit : suivi automatique d'une quête active du monde, sinon indication « trouve un personnage avec un ! »
+   3) repères du globe des mondes : zone de toucher agrandie (30 -> 46 px), même dessin
+   4) journal des quêtes sur petit écran : onglets sur 2 rangées, plus de texte coupé
+   5) grande carte : l'aide « Pince pour zoomer » s'efface après 4 s (elle cachait des repères) */
+const P696 = { err: 0, nonSuivi: 0, tAuto: 0, st: { auto: 0, aide: 0 } };
+function p696Err(k, e) { if (P696.err++ < 6) console.warn("v69.6 " + k, (e && e.stack) || e); }
+(function () {
+  const st = document.createElement("style");
+  st.textContent = "body.p696pan #p105n,body.p105gc #p105n{visibility:hidden!important}" +
+    "#g54 .g54st::after{content:'';position:absolute;left:-10px;top:-10px;right:-10px;bottom:-10px;border-radius:50%}" +
+    "@media (max-width:400px){#panneau .q49tabs{flex-wrap:wrap}#panneau .q49tabs button{flex:1 1 30%;white-space:nowrap;font-size:12px}}" +
+    ".p98h.p696f{animation:p696f .6s ease-in 4s forwards}@keyframes p696f{to{opacity:0;visibility:hidden}}";
+  document.head.appendChild(st);
+})();
+/* 1) bulles cachées sous les panneaux et la carte, et pas de nouvelle bulle tant qu'ils sont ouverts */
+setInterval(() => { try { const p = document.getElementById("panneau"); document.body.classList.toggle("p696pan", !!(p && !p.hidden)); } catch (_) { } }, 150);
+try { if (typeof p105Bloque === "function") { const pb = p105Bloque; p105Bloque = function () { try { if (typeof grandeCarte !== "undefined" && grandeCarte.ouvert) return true; } catch (_) { } return pb.apply(this, arguments); }; } } catch (e) { p696Err("bloque", e); }
+/* 2) objectif toujours écrit */
+document.addEventListener("click", e => { try { const b = e.target.closest && e.target.closest("[data-q49]"); if (b && /^nsuivre/.test(b.dataset.q49 || "")) P696.nonSuivi = performance.now(); } catch (_) { } }, true);
+function p696AutoSuivi() {
+  const now = performance.now(); if (now - P696.tAuto < 1500) return false; P696.tAuto = now;
+  if (P696.nonSuivi && now - P696.nonSuivi < 600000) return false;
+  if (typeof q66Actives !== "function" || typeof q66Suivre !== "function" || typeof q49W !== "function") return false;
+  const w = q49W(), L = q66Actives().filter(o => o.w === w && o.sys !== "mq" && o.sys !== "ile");
+  if (!L.length) return false;
+  L.sort((a, b) => (b.main ? 1 : 0) - (a.main ? 1 : 0)); q66Suivre(L[0].sys, L[0].id); P696.st.auto++; return true;
+}
+function p696Aide() {
+  try { if (!jeu || AV.cine || jeu.transition || AV.nav) return null; if (typeof q66Actives === "function" && q66Actives().some(o => o.w === q49W())) return null; } catch (_) { return null; }
+  P696.st.aide++; return "Parle à un personnage marqué d’un !";
+}
+if (typeof texteSuivi === "function") {
+  const ts = texteSuivi;
+  texteSuivi = function () { let t = null; try { t = ts.apply(this, arguments); if (t) return t; if (p696AutoSuivi()) { t = ts.apply(this, arguments); if (t) return t; } return p696Aide(); } catch (e) { p696Err("suivi", e); return t; } };
+}
+/* 5) aide de la grande carte : s'efface après 4 s à chaque ouverture */
+try { if (typeof grandeCarte !== "undefined" && typeof grandeCarte.ouvrir === "function") { const go = grandeCarte.ouvrir; grandeCarte.ouvrir = function () { const r = go.apply(this, arguments); try { document.querySelectorAll(".p98h").forEach(h => { h.classList.remove("p696f"); void h.offsetWidth; h.classList.add("p696f"); }); } catch (_) { } return r; }; } } catch (e) { p696Err("carte", e); }
+
+
+/* ===================== v69.7 : fluidité, HUD sans chevauchement, villages de Britannia vivants =====================
+   1) HUD : le panneau de vie « classique » (mondes 3 à 5, vue 2D) met à jour la ligne sous le panneau (--jgy) comme le panneau
+      des mondes 1-2 : la jauge faim/sommeil et le cadre MISSION se placent sous le panneau au lieu de le recouvrir.
+   2) Fluidité : grande carte HD des mondes 3 et 4 construite par petits blocs (16 × 16 tuiles, pendant le temps libre du navigateur entre deux images (requestIdleCallback), sinon 1 bloc par image), comme les
+      mondes 1 et 5 depuis la v57 / v61 (avant : un bloc de 256 × 256 tuiles toutes les 6 images = à-coups de ~150 ms à l'arrivée).
+   3) Villages de Britannia (Liones, Vaizel, Bernia) : potagers et parterres de fleurs devant les maisons, jardinières aux
+      boutiques, massifs autour des fontaines et des bancs ; 3 villageois de plus par ville ; chaque villageois a une routine
+      (arroser un potager, discuter avec un voisin, crier les prix devant une boutique, rentrer chez lui, flâner).
+      Décors sans collision, jamais devant une porte. Personnages : mêmes looks, même taille. */
+const P697 = { err: 0, st: { hdBlocs: 0, hdMax: 0, props: 0, vil: 0, arrose: 0, conv: 0, crie: 0, dedans: 0, flane: 0 } };
+function p697Err(k, e) { if (P697.err++ < 8) console.warn("v69.7 " + k, (e && e.stack) || e); }
+
+/* ---------- 1) HUD : ligne sous le panneau de vie classique ---------- */
+function p697Bas() {
+  const now = performance.now(); hud41Borner.tj = now;
+  if (P697.tBas && now - P697.tBas < 250 && hud41Borner.jy) { document.documentElement.style.setProperty("--jgy", hud41Borner.jy + "px"); return; }
+  P697.tBas = now;
+  const d2 = DPR(), s2 = Math.max(2, Math.round(1.5 * d2)), r = ecran.getBoundingClientRect().width / Math.max(1, ecran.width);
+  const bas = Math.round((Math.round(8 * d2) + Math.round(SAFE.t * d2) + HUD.H * s2 + 3 * s2) * r + 4);
+  if (bas > 40 && bas < innerHeight * 0.5) { if (bas !== hud41Borner.jy) { hud41Borner.jy = bas; if (typeof P105 !== "undefined") P105.jg = null; } document.documentElement.style.setProperty("--jgy", bas + "px"); }
+}
+try { if (typeof V74 !== "undefined" && typeof V74.base === "function") { const b = V74.base; V74.base = function () { const r = b.apply(this, arguments); try { p697Bas(); } catch (e) { p697Err("bas", e); } return r; }; } } catch (e) { p697Err("hud", e); }
+
+/* ---------- 2) carte HD des mondes 3 et 4 par petits blocs ---------- */
+const P697HD = { m: null, bloc: 0, fini: false };
+function p697HDOk() { try { const w = AV.monde || 1; return (w === 3 || w === 4) && jeu && jeu.monde && jeu.monde.ALT; } catch (_) { return false; } }
+try {
+  const hd0 = carteHDPas, pr0 = carteHDPrete;
+  carteHDPas = function () {
+    if (!p697HDOk()) return hd0.apply(this, arguments);
+    try {
+      const m = jeu.monde, T = CONFIG.TAILLE_MONDE, N = 64, B = T / N;
+      if (!(B >= 8) || B !== Math.floor(B)) return hd0.apply(this, arguments);
+      if (P697HD.m !== m && CARTE_HD.m === m && CARTE_HD.img && CARTE_HD.bloc >= CARTE_HD.N * CARTE_HD.N) { P697HD.m = m; P697HD.fini = true; return true; }
+      if (CARTE_HD.m !== m || !CARTE_HD.img || P697HD.m !== m) { CARTE_HD.m = m; CARTE_HD.img = nouveauCanvas(T, T); CARTE_HD.img.hd = true; CARTE_HD.bloc = 0; P697HD.m = m; P697HD.bloc = 0; P697HD.fini = false; }
+      if (P697HD.fini) { CARTE_HD.bloc = CARTE_HD.N * CARTE_HD.N; return true; }
+      if (P697HD.idle && !P697HD.dansIdle) return false;   // le navigateur a du temps libre entre les images : on n'y travaille que là
+      const t0 = Date.now(), dst = CARTE_HD.img.getContext("2d"); let k = 0;
+      do {
+        const bx = P697HD.bloc % N, by = Math.floor(P697HD.bloc / N), a = Date.now();
+        const c = genererLOD(m, bx * B, by * B, B, 1), tmp = nouveauCanvas(B, B); tmp.getContext("2d").drawImage(c, 0, 0);
+        ombrerCarte(m, tmp, 0, 0, B, B, 1, bx * B, by * B); dst.drawImage(tmp, bx * B, by * B);
+        P697HD.bloc++; k++; P697.st.hdBlocs++; const d = Date.now() - a; if (d > P697.st.hdMax) P697.st.hdMax = d;
+      } while (P697HD.bloc < N * N && k < (P697HD.dansIdle ? 64 : 1) && Date.now() - t0 < (P697HD.dansIdle ? P697HD.budget : 2));
+      if (P697HD.bloc >= N * N) { P697HD.fini = true; CARTE_HD.bloc = CARTE_HD.N * CARTE_HD.N; return true; }
+      CARTE_HD.bloc = 0; return false;
+    } catch (e) { p697Err("hd", e); return hd0.apply(this, arguments); }
+  };
+  carteHDPrete = function () {
+    if (!p697HDOk()) return pr0.apply(this, arguments);
+    try { return P697HD.fini && CARTE_HD.m === jeu.monde ? CARTE_HD.img : null; } catch (e) { p697Err("hdPrete", e); return null; }
+  };
+  P697HD.idle = typeof window.requestIdleCallback === "function";
+  if (P697HD.idle) {
+    const tache = dl => { try { if (p697HDOk() && !P697HD.fini && !AV.cine) { P697HD.budget = Math.max(0, Math.min(8, dl.timeRemaining() - 1)); if (dl.didTimeout && (P697HD.to = (P697HD.to || 0) + 1) % 4 === 0) P697HD.budget = 1.5;   /* téléphone sans temps libre : un petit bloc de temps en temps */ if (P697HD.budget > 1) { P697HD.dansIdle = true; try { carteHDPas(); } finally { P697HD.dansIdle = false; } } } } catch (_) { } requestIdleCallback(tache, { timeout: 1000 }); };
+    requestIdleCallback(tache, { timeout: 1000 });
+  }
+  const ma = majAventure; majAventure = function (dt) { ma.apply(this, arguments); try { if (!P697HD.idle && p697HDOk() && !P697HD.fini && !AV.cine) carteHDPas(); } catch (_) { } };
+} catch (e) { p697Err("hd init", e); }
+
+/* ---------- 3) villages de Britannia ---------- */
+const P697V = { props: null, sp: {}, potagers: [], boutiques: [], fontaines: [] };
+function p697Sp(k, w, h, f) { if (P697V.sp[k]) return P697V.sp[k]; const c = nouveauCanvas(w, h); f(pinceau(c.getContext("2d"))); return P697V.sp[k] = c; }
+function p697Potager(v) {
+  return p697Sp("pot" + v, 30, 15, P => {
+    P.r(0, 3, 30, 12, "#5a3418"); P.r(1, 4, 28, 10, "#6e4424"); P.r(0, 3, 30, 1, "#9a6a3a"); P.r(0, 14, 30, 1, "#3a200c");
+    for (let r = 0; r < 3; r++) { const y = 5 + r * 3; P.r(2, y + 1, 26, 1, "#4a2a12");
+      for (let c = 0; c < 6; c++) { const x = 3 + c * 4 + (r & 1);
+        const kind = (r + v) % 3;
+        if (kind === 0) { P.r(x, y - 1, 3, 2, "#3aa040"); P.p(x + 1, y - 2, "#6ad060"); }                       // salades
+        else if (kind === 1) { P.p(x, y - 2, "#4ab040"); P.p(x + 2, y - 2, "#4ab040"); P.p(x + 1, y - 1, "#3a9a34"); P.p(x + 1, y, "#f07a20"); }   // carottes
+        else { P.r(x + 1, y - 4, 1, 5, "#8a6a3a"); P.p(x, y - 2, "#2e8a30"); P.p(x + 2, y - 3, "#2e8a30"); P.p(x, y - 3, (c + v) % 2 ? "#e83a2a" : "#f0c040"); }   // tomates
+      } }
+    P.r(0, 2, 1, 13, "#8a5a2a"); P.r(29, 2, 1, 13, "#8a5a2a");
+  });
+}
+function p697Fleurs(v) {
+  const FL = [["#e84a6a", "#ffd040", "#ffffff"], ["#a060e0", "#ff8ac0", "#f0f0a0"], ["#ff7a30", "#e83a3a", "#ffe070"], ["#5a8af0", "#ffffff", "#ff9ad0"]][v % 4];
+  return p697Sp("fl" + v, 24, 11, P => {
+    P.ell(12, 8, 11.5, 3.2, "#2e6a26"); P.ell(12, 7, 11, 3, "#3a8a30");
+    for (let i = 0; i < 26; i++) { const x = 2 + ((i * 7 + v * 3) % 20), y = 3 + ((i * 5) % 6); P.p(x, y + 1, "#2e7a2a"); P.p(x, y, FL[i % 3]); if (i % 4 === 0) P.p(x + 1, y, FL[(i + 1) % 3]); }
+    P.r(0, 9, 24, 2, "#7a5a3a"); P.r(0, 9, 24, 1, "#a8845a");
+  });
+}
+function p697Jardiniere(v) {
+  return p697Sp("jd" + v, 14, 10, P => {
+    const FL = ["#e84a6a", "#ffd040", "#a060e0", "#ffffff"];
+    P.r(1, 5, 12, 5, "#8a5a2e"); P.r(1, 5, 12, 1, "#b07a44"); P.r(2, 9, 10, 1, "#5a3818");
+    for (let i = 0; i < 6; i++) { P.p(2 + i * 2, 3 + (i & 1), "#3a9a34"); P.p(2 + i * 2, 2 + (i & 1), FL[(i + v) % 4]); P.p(3 + i * 2, 4, "#2e7a2a"); }
+  });
+}
+function p697Arrosoir() { return p697Sp("arr", 9, 7, P => { P.r(2, 2, 5, 4, "#7a8ea8"); P.r(2, 2, 5, 1, "#b8c8dc"); P.r(0, 1, 2, 1, "#7a8ea8"); P.r(7, 2, 2, 1, "#5a6a80"); P.r(3, 0, 3, 1, "#5a6a80"); }); }
+function p697Libre(x, y, w) { try { for (const [dx, dy] of [[-w / 2, 0], [w / 2, 0], [0, 0], [-w / 2, -5], [w / 2, -5]]) if (!brLibre(Math.round(x + dx), Math.round(y + dy))) return false; return true; } catch (_) { return false; } }
+function p697LoinPortes(x, y, w) { for (const B of BR_BAT) { if (Math.abs(x - B.x) < w / 2 + 16 && y > B.y - 6 && y < B.y + 26) return false; } return true; }
+function p697Props() {
+  if (P697V.props) return P697V.props;
+  const L = [], ok = (x, y, w) => p697Libre(x, y, w) && p697LoinPortes(x, y, w) && !L.some(p => Math.abs(p.x - x) < (p.w + w) / 2 + 3 && Math.abs(p.y - y) < 12);
+  const add = (sp, x, y, extra) => { const w = sp.width; if (!ok(x, y, w)) return null; const p = Object.assign({ sp, x: Math.round(x), y: Math.round(y), w }, extra || {}); L.push(p); return p; };
+  const rues = typeof BR_VILL_RUES !== "undefined" ? BR_VILL_RUES : {};
+  BR_BAT.forEach((B, i) => {
+    const ville = brDansVille(B.x, B.y, 10); if (!ville || B.type === "chateau") return;
+    const rue = (rues[ville] || []).filter(y => y > B.y).sort((a, b) => a - b)[0];
+    const s = i % 2 ? 1 : -1, w2 = B.w / 2;
+    if (B.type === "maison") {
+      // potager d'un côté de la porte (ou à côté de la maison si la façade est étroite), fleurs de l'autre
+      let P = null;
+      for (const [dx, dy] of [[s * (w2 - 13), 14], [s * (w2 + 20), 6], [-s * (w2 - 13), 14], [-s * (w2 + 20), 6]]) { P = add(p697Potager(i % 3), B.x + dx, B.y + dy, { pot: 1, k: 'pot', v: i % 3, rue, ville, occ: null }); if (P) break; }
+      if (P) P697V.potagers.push(P);
+      for (const [dx, dy] of [[-s * (w2 - 11), 9], [-s * (w2 + 16), 4], [s * (w2 + 16), 4]]) if (add(p697Fleurs(i), B.x + dx, B.y + dy, { k: 'fl', v: i % 4 })) break;
+    } else {
+      for (const sg of [-1, 1]) add(p697Jardiniere(i + sg), B.x + sg * (w2 - 8), B.y + 7, { k: 'jd', v: (i + sg + 4) % 4 });
+      if (rue) P697V.boutiques.push({ x: B.x, y: B.y, rue, ville, nom: B.nom || "", shop: B.shop || "", occ: null });
+    }
+  });
+  for (const D of BR_DECO) {
+    const ville = brDansVille(D.x, D.y, 10); if (!ville) continue;
+    if (D.type === "fontaine") { for (const [dx, dy, v] of [[-44, 8, 0], [44, 8, 1], [-40, -26, 2], [40, -26, 3]]) add(p697Fleurs(v), D.x + dx, D.y + dy, { k: 'fl', v }); P697V.fontaines.push({ x: D.x, y: D.y + 14, ville }); }
+    else if (D.type === "banc") { add(p697Fleurs(D.x & 3), D.x - 26, D.y + 2, { k: 'fl', v: D.x & 3 }); add(p697Fleurs((D.x + 1) & 3), D.x + 26, D.y + 2, { k: 'fl', v: (D.x + 1) & 3 }); P697V.fontaines.push({ x: D.x, y: D.y + 10, ville }); }
+  }
+  P697.st.props = L.length; return P697V.props = L;
+}
+const P697_CONV = [
+  ["Mes carottes poussent bien cette année !", "C'est la pluie d'hier, sûrement."],
+  ["Tu as entendu ? Les Sept Péchés capitaux sont de retour !", "Chut… les Chevaliers Sacrés écoutent partout."],
+  ["Le festival de combat de Vaizel approche.", "Je parie sur le plus petit, il cache bien son jeu !"],
+  ["Ta soupe de légumes sentait bon hier soir.", "Tout vient de mon potager !"],
+  ["On dit qu'un cochon qui parle tient une taverne…", "Le Boar Hat ? J'y ai bu la pire bière du royaume !"],
+  ["Belle journée pour arroser les fleurs.", "Les tulipes de la fontaine sont superbes."],
+  ["La princesse Elizabeth est si gentille.", "Que la Déesse la protège."]
+];
+const P697_CRIS = { potions: ["Herbes fraîches de la forêt !", "Potions et onguents !"], armes: ["Lames bien affûtées !", "Épées de Liones !"], armures: ["Armures solides !", "Boucliers neufs !"], taverne: ["Bière fraîche à la taverne !", "Soupe chaude, entrez !"], auberge: ["Chambres libres ce soir !", "Lits propres, prix doux !"], eglise: ["Venez prier la Déesse.", "Bénédiction pour les voyageurs."] };
+function p697Nuit() { try { if (typeof knNuit === "function") return !!knNuit(); } catch (_) { } return false; }
+function p697Route(q, x, y) { q.pts = []; if (Math.abs(q.y - q.rue) > 3) q.pts.push([q.x, q.rue]); q.pts.push([x, q.rue]); if (Math.abs(y - q.rue) > 2) q.pts.push([x, y]); q.etat = "marche"; q.bloq = 0; }
+function p697SegLibre(x, y0, y1) { const s = y1 > y0 ? 4 : -4; for (let y = y0; s > 0 ? y < y1 : y > y1; y += s) if (!brLibre(Math.round(x), Math.round(y))) return false; return true; }
+function p697Liberer(q) { if (q.res) { q.res.occ = null; q.res = null; } }
+function p697Plan(q) {
+  p697Liberer(q); q.act = null; q.avec = null;
+  const R = Math.random, nuit = p697Nuit(), choix = l => l[Math.floor(R() * l.length)], r = R();
+  const maisons = BR_BAT.filter(B => B.type === "maison" && brDansVille(B.x, B.y, 10) === q.ville && (BR_VILL_RUES[q.ville] || []).filter(y => y > B.y).sort((a, b) => a - b)[0] === q.rue);
+  if (r < (nuit ? 0.6 : 0.14) && maisons.length) { const M = choix(maisons); if (p697SegLibre(M.x, q.rue, M.y + 4)) { p697Route(q, M.x, M.y + 4); q.but = { f: "dedans", d: nuit ? 20 + R() * 30 : 5 + R() * 9 }; return; } }
+  if (r < 0.46) { const L = P697V.potagers.filter(p => p.ville === q.ville && p.rue === q.rue && !p.occ); if (L.length) { const P = choix(L); if (p697SegLibre(P.x, q.rue, P.y + 9)) { P.occ = q; q.res = P; p697Route(q, P.x + (R() - 0.5) * 8, P.y + 9); q.but = { f: "arrose", d: 5 + R() * 5 }; return; } } }
+  if (r < 0.64) { const o = BR.pnj.find(z => z !== q && z.ville === q.ville && z.rue === q.rue && !z.cache && !z.fixe && z.etat === "pause" && !z.act && !z.avec && Math.abs(z.x - q.x) < 300);
+    if (o) { const c = o.x < q.x ? 14 : -14; p697Route(q, o.x + c, o.y); q.but = { f: "conv", avec: o }; o.tt = Math.max(o.tt, 8); o.avec = q; return; } }
+  if (r < 0.76 && q.marchand) { const L = P697V.boutiques.filter(b => b.ville === q.ville && b.rue === q.rue && !b.occ); if (L.length) { const S = choix(L); const x = S.x + (R() < 0.5 ? -22 : 22); if (p697SegLibre(x, q.rue, S.y + 14)) { S.occ = q; q.res = S; p697Route(q, x, S.y + 14); q.but = { f: "crie", d: 7 + R() * 6, S }; return; } } }
+  if (r < 0.84) { const F = P697V.fontaines.filter(f => f.ville === q.ville && Math.abs(f.y - q.rue) < 90); if (F.length) { const f = choix(F); if (p697SegLibre(f.x + 20, q.rue, f.y)) { p697Route(q, f.x + (R() - 0.5) * 30, f.y + 4); q.but = { f: "pause", d: 4 + R() * 5, regarde: true }; return; } } }
+  const V = BR_VILLES[q.ville]; p697Route(q, V.X0 + 50 + R() * (V.X1 - V.X0 - 100), q.rue + (R() - 0.5) * 6); q.but = { f: "pause", d: 2 + R() * 4, regarde: true }; P697.st.flane++;
+}
+function p697Arrive(q) {
+  const B = q.but || { f: "pause", d: 2 }; q.but = null; q.etat = "pause"; q.tt = B.d || 2;
+  if (B.f === "dedans") { q.etat = "dedans"; q.cache = true; P697.st.dedans++; return; }
+  if (B.f === "arrose") { q.act = "arrose"; q.vue = 1; q.miroir = false; P697.st.arrose++; if (Math.random() < 0.35) q.bulle = { texte: ["Mes tomates ont soif !", "Encore un peu d'eau…", "Ces carottes seront belles !"][Math.floor(Math.random() * 3)], t: 2.4 }; return; }
+  if (B.f === "crie") { q.act = "crie"; q.vue = 0; q.cri = (P697_CRIS[B.S.shop] || ["Bonjour à tous !"]); q.ct = 0.3; P697.st.crie++; return; }
+  if (B.f === "conv") { const o = B.avec; if (o && o.etat === "pause" && !o.cache && Math.hypot(o.x - q.x, o.y - q.y) < 40) {
+      q.tt = 7; o.tt = 7.5; q.vue = 2; q.miroir = o.x < q.x; o.vue = 2; o.miroir = q.x < o.x; o.act = "ecoute"; q.act = "conv"; q.avec = o; o.avec = q;
+      q.conv = { L: P697_CONV[Math.floor(Math.random() * P697_CONV.length)], i: 0, o }; q.ct = 0.2; P697.st.conv++; return; }
+    if (o && o.avec === q) o.avec = null; return; }
+  if (B.regarde) { q.regarde = 1.2; }
+}
+function p697MajVil(q, d, dp) {
+  if (q.etat === "dedans") { q.tt -= d; if (q.tt <= 0) { q.cache = false; q.y += 4; q.etat = "pause"; q.tt = 0.5; } return; }
+  if (dp < 30 && !q.cache) { q.ecoute = true; const dx = perso.x - q.x, dy = perso.y - q.y; if (Math.abs(dx) > Math.abs(dy)) { q.vue = 2; q.miroir = dx < 0; } else q.vue = dy > 0 ? 0 : 1; return; }
+  q.ecoute = false;
+  if (q.etat === "marche") {
+    const P = q.pts && q.pts[0]; if (!P) { p697Arrive(q); return; }
+    const dx = P[0] - q.x, dy = P[1] - q.y, dd = Math.hypot(dx, dy), v = q.vit * d;
+    if (dd <= v) { q.x = P[0]; q.y = P[1]; q.pts.shift(); if (!q.pts.length) p697Arrive(q); return; }
+    const nx = q.x + dx / dd * v, ny = q.y + dy / dd * v;
+    if (brLibre(Math.round(nx), Math.round(ny))) { q.x = nx; q.y = ny; q.bouge = true; q.anim += d * 8; q.bloq = 0; if (Math.abs(dx) > Math.abs(dy)) { q.vue = 2; q.miroir = dx < 0; } else q.vue = dy > 0 ? 0 : 1; }
+    else if ((q.bloq = (q.bloq || 0) + d) > 1) { q.pts = []; q.etat = "pause"; q.tt = 0.5; p697Liberer(q); }
+    return;
+  }
+  // pause / activité
+  q.tt -= d;
+  if (q.act === "arrose") { q.anim += d * 3; }
+  if (q.act === "crie") { q.ct -= d; if (q.ct <= 0) { q.ct = 3.2 + Math.random() * 2; q.bulle = { texte: q.cri[Math.floor(Math.random() * q.cri.length)], t: 2.2 }; } }
+  if (q.conv && q.tt > 0) { q.ct -= d; if (q.ct <= 0) { q.ct = 2.5; const C = q.conv, i = C.i++; if (i < C.L.length) (i % 2 ? C.o : q).bulle = { texte: C.L[i], t: 2.3 }; } }
+  if (q.regarde > 0) { q.regarde -= d; if (q.regarde <= 0) { q.vue = [0, 2, 2, 1][Math.floor(Math.random() * 4)]; q.miroir = Math.random() < 0.5; q.regarde = 1 + Math.random() * 1.5; } }
+  if (q.tt <= 0) { if (q.conv && q.conv.o) { q.conv.o.act = null; q.conv.o.avec = null; q.conv.o.tt = Math.min(q.conv.o.tt, 0.6); } q.conv = null; if (q.act !== "ecoute") q.avec = null; q.act = null; q.regarde = 0; p697Plan(q); }
+}
+function p697EstVil(q) { return !!(q && q.ville && !q.fixe && /^v_/.test(q.id || "")); }
+function p697AjoutVil() {
+  if (!BR.pnj || !BR.pnj.length || BR.pnj.p697 || typeof BR_VILLES === "undefined") return; BR.pnj.p697 = true;
+  const looks = ["fermier", "herboriste", "marchand", "dame", "aubergiste", "enfant"], r = mulberry32(6977);
+  for (const k in BR_VILLES) { const V = BR_VILLES[k], rues = BR_VILL_RUES[k] || []; if (!rues.length) continue;
+    for (let i = 0; i < 3; i++) { const L = BR_LOOKS[looks[(i * 2 + k.length) % looks.length]]; if (!L) continue; const y = rues[(i + 1) & 1], P = brSol(V.X0 + 60 + r() * (V.X1 - V.X0 - 120), y, 40);
+      BR.pnj.push({ id: "v_" + k + (5 + i), nom: "", x: P.x, y: P.y, L, phr: BR_VILL_PHR, fixe: false, vue: 0, miroir: false, anim: 0, bouge: false, t: i, bulle: null, enfant: !!L.enfant, vit: 24, tt: 1 + i, etat: "pause", pts: [], vue0: 0, ville: k, rue: y }); } }
+  for (const q of BR.pnj) if (p697EstVil(q)) { q.marchand = q.L === BR_LOOKS.marchand || q.L === BR_LOOKS.herboriste || q.L === BR_LOOKS.aubergiste; q.rue = q.rue || (BR_VILL_RUES[q.ville] || [q.y])[0]; P697.st.vil++; }
+}
+try {
+  const bm0 = brMajPNJ;
+  brMajPNJ = function (dt) {
+    if (!BR.pnj || !BR.pnj.length) return bm0.apply(this, arguments);
+    try { p697Props(); p697AjoutVil(); } catch (e) { p697Err("init", e); }
+    const tous = BR.pnj, autres = tous.filter(q => !(p697EstVil(q)));
+    BR.pnj = autres; try { bm0.apply(this, arguments); } finally { BR.pnj = tous; }
+    try {
+      const n = (P697.tour = (P697.tour || 0) + 1);
+      tous.forEach((q, i) => { if (!(p697EstVil(q))) return;
+        q.dtc = (q.dtc || 0) + dt; const loin = Math.abs(q.x - perso.x) > 420 || Math.abs(q.y - perso.y) > 520; if (loin && (n + i) % 4) return; const d = Math.min(0.2, q.dtc); q.dtc = 0;
+        q.t += d; q.bouge = false; if (q.bulle) { q.bulle.t -= d; if (q.bulle.t <= 0) q.bulle = null; }
+        p697MajVil(q, d, Math.hypot(perso.x - q.x, perso.y - q.y)); });
+    } catch (e) { p697Err("vil", e); }
+  };
+  const ea = elementsAventure;
+  elementsAventure = function (items, o, e, visible) {
+    ea(items, o, e, visible);
+    try {
+      if (!brIci() || jeu.scene !== sceneMonde) return;
+      const d3 = typeof E3 !== "undefined" && E3.actif && !E3.off;
+      if (!d3) for (const d of p697Props()) if (visible(d.x, d.y - 8, 40)) items.push({ y: d.y - 1, dessiner: () => poserImg(d.sp, d.x, d.y, d.sp.width / 2, d.sp.height, o, e) });
+      const ar = p697Arrosoir();
+      for (const q of BR.pnj) if (q.act === "arrose" && !q.cache && !q.ecoute && visible(q.x, q.y - 12, 30)) items.push({ y: q.y + 0.5, dessiner: () => {
+        const k = Math.max(1, e), sx = Math.round((q.x - o.x) * e), sy = Math.round((q.y - o.y) * e), b = Math.sin(q.anim * 2) * k;
+        ctx.save(); ctx.translate(sx + 5 * k, sy - 13 * k + b); ctx.rotate(0.45); ctx.drawImage(ar, -4 * k, -3 * k, 9 * k, 7 * k); ctx.restore();
+        ctx.fillStyle = "#a8d8ff"; for (let j = 0; j < 3; j++) { const t = (q.t * 2.5 + j / 3) % 1; ctx.fillRect(sx + Math.round(10 * k), sy - Math.round((11 - t * 9) * k), k, k); }
+      } });
+    } catch (er) { p697Err("dessin", er); }
+  };
+  /* les villageois ne bougeaient que pendant la transformation de Meliodas (brMajPNJ appelé seulement si BR.transforme) :
+     ils vivent maintenant aussi quand on joue un autre héros dans Britannia */
+  const ma7 = majAventure;
+  majAventure = function (dt) { ma7.apply(this, arguments); try { if (brIci() && !BR.transforme && jeu.scene === sceneMonde && !AV.cine && !jeu.pause && !jeu.transition) brMajPNJ(dt); } catch (e) { p697Err("maj", e); } };
+} catch (e) { p697Err("br init", e); }
+
+/* ---------- 4) combats d'arène : dégâts reçus en rouge avec « − », dégâts infligés en blanc / jaune ; chiffres qui sautent ---------- */
+try {
+  const fx0 = p99Fx;
+  p99Fx = function (k, o) {
+    try { if (k === "txt" && o && /^\d+$/.test(String(o.s || ""))) { const C = AV.cine; o.pop = 1;
+      if (C && C.A && !C.pvp && Math.abs(o.x - C.A.x) < 0.001 && Math.abs(o.z - C.A.z) < 0.001) { o.col = o.col === "#ffcf40" ? "#ff4a3a" : "#ff8a7a"; o.s = "−" + o.s; P697.st.degRecus = (P697.st.degRecus || 0) + 1; } } } catch (_) { }
+    return fx0.apply(this, arguments);
+  };
+} catch (e) { p697Err("fx", e); }
+
+/* ---------- 3D : potagers, parterres et jardinières en vrais volumes bas (cases de 384 px, 1 case construite par image) ---------- */
+const P697G = { m: new Map(), gl: null, e: 0, tri: 0 };
+function p697Cell(ci, cj) {
+  const L = p697Props(); if (!L.length) return null;
+  const g = new G3Geo(), H = g3RGB; let n = 0, sx = 0, sz = 0;
+  const terre = H("#5a3418"), terreC = H("#6e4424"), bois = H("#8a5a2a"), boisC = H("#b07a44"), vert = H("#3aa040"), vertF = H("#2e7a2a"), vertC = H("#6ad060");
+  const FLC = [["#e84a6a", "#ffd040", "#ffffff"], ["#a060e0", "#ff8ac0", "#f0f0a0"], ["#ff7a30", "#e83a3a", "#ffe070"], ["#5a8af0", "#ffffff", "#ff9ad0"]];
+  for (const p of L) {
+    if (Math.floor(p.x / 384) !== ci || Math.floor(p.y / 384) !== cj) continue;
+    const x = p.x, z = p.y - 4, h = e3Sol(x, z); n++; sx += x; sz += z;
+    if (p.k === "pot") {
+      g.box(x, h, z, 28, 1.3, 11, terre); g.box(x, h + 1.3, z, 26, 0.3, 9, terreC);
+      for (const dz of [-5.5, 5.5]) g.box(x, h, z + dz, 29, 2.2, 0.9, bois); for (const dx of [-14, 14]) g.box(x + dx, h, z, 0.9, 2.2, 11.5, bois);
+      for (let r = 0; r < 3; r++) { const zz = z - 3.2 + r * 3.2, kind = (r + p.v) % 3;
+        for (let c = 0; c < 6; c++) { const xx = x - 10 + c * 4 + (r & 1);
+          if (kind === 0) { g.box(xx, h + 1.4, zz, 2.8, 1.8, 2.4, (c & 1) ? vert : vertC, c * 0.7); }
+          else if (kind === 1) { g.box(xx, h + 1.4, zz, 1.2, 0.8, 1.2, H("#f07a20")); g.box(xx, h + 2.2, zz, 1.6, 1.8, 1, vert, 0.6); }
+          else { g.box(xx, h + 1.4, zz, 1.8, 3.6, 1.6, vertF, c * 0.5); g.box(xx + 0.9, h + 2.4 + (c & 1), zz + 0.9, 1.1, 1.1, 1.1, H((c + p.v) % 2 ? "#e83a2a" : "#f0c040")); }
+        } }
+    } else if (p.k === "fl") {
+      const C = FLC[p.v % 4]; g.box(x, h, z, 21, 0.9, 7, H("#2e6a26")); g.box(x, h, z + 3.6, 22, 1.4, 0.8, H("#a8845a")); g.box(x, h, z - 3.6, 22, 1.4, 0.8, H("#a8845a"));
+      g.box(x, h + 0.9, z, 19, 0.9, 5.4, H("#3a8a30"));
+      for (let q = 0; q < 14; q++) { const fx = x - 9 + ((q * 7 + p.v * 3) % 19), fz = z - 2.4 + ((q * 5) % 5) * 1.2, hh = 1.9 + (q % 3) * 0.5;
+        g.box(fx, h + hh, fz, 1.5, 1.1, 1.5, H(C[q % 3]), q * 0.4); }
+    } else if (p.k === "jd") {
+      g.box(x, h, z, 12, 3.2, 4.2, bois); g.box(x, h + 3.2, z, 12.6, 0.5, 4.8, boisC);
+      g.box(x, h + 3.7, z, 11, 1.2, 3.6, vert);
+      for (let q = 0; q < 5; q++) { const fx = x - 4.4 + q * 2.2; g.box(fx + 0.4, h + 4.9, z + (q & 1 ? 0.8 : -0.8), 1.3, 1, 1.3, H(FLC[(p.v + q) % 4][q % 3]), q * 0.5); }
+    }
+  }
+  if (!n) return null;
+  return { g: g.build(), x: sx / n, z: sz / n, r: 260 };
+}
+try {
+  const x5 = E3X[5];
+  E3X[5] = function (U, A, Pl, I, TR, gy, now, dt) {
+    const r = x5 ? x5.apply(this, arguments) : undefined;
+    try {
+      if (!brIci() || jeu.scene !== sceneMonde || E3.sc || AV.cine) return r;
+      if (P697G.gl !== G3.gl) { for (const o of P697G.m.values()) if (o) { try { G3.gl.deleteBuffer(o.g.b); } catch (_) { } } P697G.m.clear(); P697G.gl = G3.gl; }
+      const cx = E3.cx, cz = E3.cz, R = (TR && TR.R) || 430, c0 = Math.floor((cx - R - 200) / 384), c1 = Math.floor((cx + R + 200) / 384), r0 = Math.floor((cz - R - 200) / 384), r1 = Math.floor((cz + R + 200) / 384);
+      if (!brDansVille(cx, cz, R + 300)) return r;
+      let built = 0;
+      for (let i = c0; i <= c1; i++) for (let j = r0; j <= r1; j++) {
+        const k = i + "," + j; let o = P697G.m.get(k);
+        if (o === undefined) { if (built++ > 0) continue; o = p697Cell(i, j); P697G.m.set(k, o); }
+        if (!o || !e3Vu(Pl, o.x, 10, o.z, o.r)) continue;
+        if (typeof SH3 !== "undefined" && SH3.on && Math.hypot(o.x - cx, o.z - cz) < SH3.R + o.r) SH3.rec.push(o.g, I);
+        g3Mesh(o.g, I);
+      }
+    } catch (e) { if (!P697G.e) { P697G.e = 1; p697Err("3d", e); } }
+    return r;
+  };
+} catch (e) { p697Err("3d init", e); }
+
+/* ---------- 6) Portes de Britannia : un villageois arrêté devant une porte ne doit plus remplacer « Entrer » par « Parler » ----------
+   Devant une porte (boutique ou maison), la porte passe avant « Parler » ; ailleurs, on parle au villageois comme avant. */
+try {
+  const adP = actionDispo;
+  actionDispo = function () {
+    const r = adP.apply(this, arguments);
+    try {
+      if (r && /^💬 Parler/.test(r.txt || "") && jeu && !AV.cine && !perso.ko && !jeu.transition && !jeu.pause && brIci() && jeu.scene === sceneMonde && BR.transforme) {
+        const B = brPorteProche();
+        if (B) {
+          if (typeof M53_BR !== "undefined" && M53_BR[B.shop]) {
+            const lab = { taverne: "🍺 Commander", auberge: "🛏 Prendre une chambre", armes: "⚔ Voir les armes", armures: "🛡 Voir les armures", potions: "🧪 Voir les potions", eglise: "🙏 Prier" }[B.shop];
+            P697.st.porteRendue = (P697.st.porteRendue || 0) + 1;
+            return { txt: "🚪 Entrer : " + B.nom, f: () => m53Entrer(sceneMonde, B, { theme: M53_BR[B.shop], nom: B.nom, cle: "br" + BR_BAT.indexOf(B), rx: B.x, ry: B.y + 16, actions: [{ txt: lab, f: () => brBoutique(B.shop) }] }) };
+          }
+          P697.st.porteRendue = (P697.st.porteRendue || 0) + 1;
+          return { txt: "🚪 " + B.nom, f: () => { son.jouer("porte"); brBoutique(B.shop); } };
+        }
+        const M = typeof v52BrMaisonProche === "function" ? v52BrMaisonProche() : null;
+        if (M) {
+          const n = BR_BAT.indexOf(M); P697.st.porteRendue = (P697.st.porteRendue || 0) + 1;
+          return { txt: "🚪 Entrer", f: () => v52Entrer(sceneMonde, M, { nom: "Maison de Britannia", cle: "br" + n, n: (M.c | 0) + n, rx: M.x, ry: M.y + 16, hab: { look: (n * 7 + 3) % 10 }, phrases: V52_BR }) };
+        }
+      }
+    } catch (e) { p697Err("porte", e); }
+    return r;
+  };
+} catch (e) { p697Err("porte0", e); }
 
 </script>
 </body>

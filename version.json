@@ -1,7 +1,7 @@
 {
- "v": "69.2",
- "date": "2026-12-15 19:56",
+ "v": "69.7",
+ "date": "2026-12-16 21:51",
  "test": true,
  "publie": true,
- "notes": "Version de test 69.2 publiée (testée dans Node uniquement : ni navigateur, ni téléphone) : image 3D bien plus nette sur téléphone (rendu d'environ 1,5 pixel par pixel d'écran au lieu de 0,27, anticrénelage, agrandissement lissé, fondu sans gros points), résolution adaptative sans bouton (baisse seulement si le jeu ralentit vraiment), sapins du bas de l'écran estompés en vue de dessus, abords des portes, panneaux et donneurs de quêtes dégagés (plus de sapin devant la Kame House), le héros et le sol ne sont plus tramés. Contient la 69.1. Sauvegardes compatibles."
+ "notes": "Version de test 69.7 publiée (testée dans Node et dans Chrome sans écran avec émulation de téléphone ; jamais sur un vrai téléphone). Base 69.6. Jouabilité : en paysage, le cadre MISSION et les jauges faim/sommeil passent sous le panneau de vie au lieu de le recouvrir (mondes 3 à 5 et vue 2D) ; sur petit écran paysage l'objectif tient sur 3 lignes au lieu d'être coupé. Fluidité : la grande carte HD des mondes Pokémon et Konoha se construit par petits morceaux pendant le temps libre du navigateur, au lieu de gros à-coups juste après l'arrivée. Villages de Britannia : potagers, jardinières et parterres de fleurs (en volume en 3D) ; les villageois vivent hors de la transformation de Meliodas (ils marchent, arrosent les potagers, discutent, rentrent chez eux le soir, les marchands appellent les clients) et 3 villageois de plus par ville ; devant une porte, « Entrer » passe avant « Parler » quand un villageois s'y arrête. Combats d'arène : les dégâts reçus par ton héros s'affichent en rouge avec « − », et les chiffres grossissent un instant à l'impact. Inchangé : tailles des personnages, cadrage de la caméra, sauvegardes compatibles, autres villages (déjà animés), combats Pokémon."
 }
