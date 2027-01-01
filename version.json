@@ -1,7 +1,7 @@
 {
- "v": "70.2",
- "date": "2027-01-01 10:40",
+ "v": "70.3",
+ "date": "2027-01-01 16:05",
  "test": true,
  "publie": true,
- "notes": "Version 70.2 publiée (testée dans Node et dans Chrome sans écran avec émulation de téléphone ; jamais sur un vrai téléphone). Héros restants : Sangoku, Luffy, Théo, avec de vrais sprites (illustrations manga face caméra en 3D, pixel art détaillé en 2D), légèrement plus petits. Tous les personnages humains à la même taille que les héros en 3D (déjà le cas en 2D). Naruto et les Seven Deadly Sins retirés avec leurs quêtes ; Liones devient « Monde libre » et Konoha « Monde libre 2 », vides. Sauvegardes avec un héros retiré : passage à Sangoku ; quête retirée : objectif suivant. En changeant de monde, on n'apparaît plus en pleine mer dans le monde de Luffy (arrivée sur une île avec le Merry). Mer : écume adoucie. Ombres des arbres adoucies. Sauvegardes 65.0 à 70.1 compatibles, caméra jamais sous le sol."
+ "notes": "Version 70.3 publiée (testée dans Node et dans Chrome sans écran avec émulation de téléphone ; jamais sur un vrai téléphone). Le jeu est maintenant uniquement en 2D pixel art : la 3D est retirée, les anciennes sauvegardes en 3D se chargent en 2D. Les arbres et les forêts bloquent le passage ; toutes les portes et tous les objectifs restent accessibles. Nouveau pixel art : maisons à tuiles rouges, base en pierre, colombages, cheminée, puits, tonneaux, potagers, clôtures ; arbres touffus, pommiers, champignons, rochers, épouvantails ; chemins pavés ; plateaux du monde Pokémon en herbe ; mer de Luffy plus propre. Le héros reste visible à travers le feuillage. Arènes de combat refaites : ring de pierre et temple au Tenkaichi Budokai, pont du Vogue Merry, stade Pokémon, spectateurs animés, arbitres présentateurs, nouvelles poses de combat pour les héros et les adversaires. Plus aucun contenu Naruto ni Seven Deadly Sins dans les mondes libres. Sauvegardes 65.0 à 70.2 compatibles."
 }
